@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Stella Immobiliare · Area riservata — Alberto Broggi</title>
+  <meta name="description" content="Area riservata: questionario preliminare per Immobiliare Stella." />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://bebroggi-questionari.bebroggi.workers.dev" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,wght@0,400..700;1,400..700&amp;display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/site.css" />
+  <link rel="stylesheet" href="/assets/questionario.css" />
+  <script src="/assets/questionario.js" defer></script>
+</head>
+<!-- Le domande e le risposte non stanno in questa pagina: arrivano dal Worker solo con la password. -->
+<body class="q-page" data-form="stellaimmobiliare">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="f-a" viewBox="0 0 30 20"><path d="M0 0H15V20H0Z" fill="#fff"/><path d="M15 0H30L22 10L30 20H15Z" fill="#1446a0"/><path d="M15 .4H.4V19.6H15" fill="none" stroke="#0e1a2b" stroke-width=".8"/></symbol>
+    <symbol id="f-b" viewBox="0 0 30 20"><path d="M0 0H30L22 10L30 20H0Z" fill="#d7262e"/></symbol>
+    <symbol id="f-c" viewBox="0 0 30 20"><rect width="30" height="20" fill="#1446a0"/><rect y="4" width="30" height="12" fill="#fff"/><rect y="8" width="30" height="4" fill="#d7262e"/></symbol>
+    <symbol id="f-d" viewBox="0 0 30 20"><rect width="30" height="20" fill="#f6c519"/><rect y="5" width="30" height="10" fill="#1446a0"/></symbol>
+    <symbol id="f-e" viewBox="0 0 30 20"><rect width="30" height="10" fill="#1446a0"/><rect y="10" width="30" height="10" fill="#d7262e"/></symbol>
+    <symbol id="f-f" viewBox="0 0 30 20"><rect width="30" height="20" fill="#fff"/><path d="M15 1.5L28.5 10L15 18.5L1.5 10Z" fill="#d7262e"/><rect x=".4" y=".4" width="29.2" height="19.2" fill="none" stroke="#0e1a2b" stroke-width=".8"/></symbol>
+    <symbol id="f-g" viewBox="0 0 30 20"><rect width="30" height="20" fill="#f6c519"/><path d="M5 0H10V20H5ZM15 0H20V20H15ZM25 0H30V20H25Z" fill="#1446a0"/></symbol>
+    <symbol id="f-h" viewBox="0 0 30 20"><rect width="15" height="20" fill="#fff"/><rect x="15" width="15" height="20" fill="#d7262e"/><path d="M15 .4H.4V19.6H15" fill="none" stroke="#0e1a2b" stroke-width=".8"/></symbol>
+    <symbol id="f-i" viewBox="0 0 30 20"><rect width="30" height="20" fill="#f6c519"/><circle cx="15" cy="10" r="5" fill="#0e1a2b"/></symbol>
+    <symbol id="f-l" viewBox="0 0 30 20"><rect width="30" height="20" fill="#f6c519"/><path d="M15 0H30V10H15ZM0 10H15V20H0Z" fill="#0e1a2b"/></symbol>
+    <symbol id="f-s" viewBox="0 0 30 20"><rect width="30" height="20" fill="#fff"/><rect x="10" y="5" width="10" height="10" fill="#1446a0"/><rect x=".4" y=".4" width="29.2" height="19.2" fill="none" stroke="#0e1a2b" stroke-width=".8"/></symbol>
+    <symbol id="f-t" viewBox="0 0 30 20"><rect width="10" height="20" fill="#d7262e"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#1446a0"/><rect x=".4" y=".4" width="29.2" height="19.2" fill="none" stroke="#0e1a2b" stroke-width=".8"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">Vai al contenuto</a>
+
+  <header class="masthead">
+    <div class="wrap">
+      <a class="brand" data-say="A·B — Alfa Bravo, le mie iniziali in bandiere" href="/" aria-label="Alberto Broggi, home"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-a"/></svg><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-b"/></svg><span>Alberto Broggi</span></a>
+      <span class="q-tag mono">Area riservata · Stella Immobiliare</span>
+      <p class="q-status mono" id="q-status" role="status" hidden><i aria-hidden="true"></i><span id="q-status-text"></span></p>
+      <button class="btn btn--small btn--ghost" type="button" id="q-logout" hidden>Esci</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="gate wrap" id="gate" aria-labelledby="gate-title">
+      <div class="gate__grid">
+        <div>
+          <div class="gate__hoist" aria-hidden="true">
+            <svg class="flag" viewBox="0 0 30 20" style="--k:0"><use href="#f-s"/></svg>
+            <svg class="flag" viewBox="0 0 30 20" style="--k:1"><use href="#f-t"/></svg>
+            <svg class="flag" viewBox="0 0 30 20" style="--k:2"><use href="#f-e"/></svg>
+            <svg class="flag" viewBox="0 0 30 20" style="--k:3"><use href="#f-l"/></svg>
+            <svg class="flag" viewBox="0 0 30 20" style="--k:4"><use href="#f-l"/></svg>
+            <svg class="flag" viewBox="0 0 30 20" style="--k:5"><use href="#f-a"/></svg>
+          </div>
+          <p class="gate__say">S·T·E·L·L·A nel codice dei segnali</p>
+        </div>
+        <div>
+          <p class="gate__kicker mono">Area riservata</p>
+          <h1 id="gate-title">Stella Immobiliare</h1>
+          <p class="gate__text">Il questionario preliminare per il vostro gestionale. Le risposte sono visibili solo a voi e a me, e si salvano mentre scrivete.</p>
+          <form class="gate__form" id="gate-form" novalidate>
+            <input type="text" name="username" value="Immobiliare Stella" autocomplete="username" hidden />
+            <label class="gate__label" for="gate-pw">Password</label>
+            <div class="pw">
+              <input class="qin" id="gate-pw" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" aria-describedby="gate-err" required />
+              <button class="pw__eye" type="button" id="gate-eye" aria-controls="gate-pw" aria-pressed="false">Mostra</button>
+            </div>
+            <p class="gate__err" id="gate-err" role="alert"></p>
+            <button class="btn gate__go" type="submit" id="gate-go">Entra <span class="arr arr--right" aria-hidden="true">→</span></button>
+          </form>
+          <p class="gate__help">Non avete la password? Scrivetemi a <a href="mailto:bebroggi@gmail.com">bebroggi@gmail.com</a>.</p>
+          <noscript><p class="gate__err">Per compilare il questionario serve JavaScript attivo nel browser.</p></noscript>
+        </div>
+      </div>
+    </section>
+
+    <div id="app" hidden></div>
+  </main>
+
+  <footer class="q-foot">
+    <div class="wrap mono">
+      <span>Alberto Broggi · STR Tech Consultant · Trieste</span>
+      <a href="/">bebroggi.it</a>
+    </div>
+  </footer>
+</body>
+</html>

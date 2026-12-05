@@ -12,6 +12,7 @@ One-page personal website. Static HTML/CSS, no build step. Hostable on GitHub Pa
 - `jobs/` — legacy standalone detail pages (kept as deep-link fallback; not linked from the homepage)
 - `hobbies/` — wingfoil page + full link list
 - `cv-velico/`, `en/cv-velico/` — short-URL stubs (bebroggi.it/cv-velico) that jump to the Sailing section (`/#cv-velico`). The race-mile counter and the "lap of the world" ring sum the `data-nm` spans in the Regattas table: add a regatta = add a span with its estimated miles and the year in its text.
+- `stellaimmobiliare/` — private client questionnaire behind a password (noindex, not linked). The page is only a shell: questions and answers live in the Cloudflare Worker `bebroggi-questionari` (`workers/questionari.js`, config `wrangler.questionari.jsonc`, KV), shared code in `assets/questionario.{css,js}`. Every save is logged with who and when. Question files stay in `_privato/questionari/` (gitignored). New client: copy the folder and change `data-form`, upload `form:<slug>` to KV, set the secret `PASS_<SLUG>` (never in files).
 - `tools/` — standalone interactive tools, self-contained (own `<style>`/`<script>`)
   - `affitto-vs-acquisto.html` — rent vs buy calculator: net-worth simulation over the horizon, break-even year, tornado sensitivity on the assumptions, market scenarios. State is shareable via query string and persisted in `localStorage`.
 

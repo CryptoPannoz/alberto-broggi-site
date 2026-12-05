@@ -1,0 +1,17 @@
+// Worker dei questionari privati (bebroggi.it/<cliente>/): workers/questionari.js
+// Deploy:   npx wrangler@4 deploy --config wrangler.questionari.jsonc
+// Domande:  npx wrangler@4 kv key put form:<slug> --path <file fuori da git> --binding Q --remote --config wrangler.questionari.jsonc
+// Segreti:  SESSION_KEY e PASS_<SLUG> con `wrangler secret put`, mai nei file.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "bebroggi-questionari",
+  "main": "workers/questionari.js",
+  "compatibility_date": "2026-07-30",
+  "workers_dev": true,
+  "kv_namespaces": [
+    {
+      "binding": "Q",
+      "id": "5146535e578b4ef489c520f5cf2d05e2"
+    }
+  ]
+}
