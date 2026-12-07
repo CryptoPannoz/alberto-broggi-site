@@ -7,6 +7,7 @@
 //   log:<slug>:<iso>:<rnd> ogni salvataggio: chi, quando, quali campi (con i valori)
 //   fail:<slug>:<ip>       tentativi di password sbagliati nell'ultima ora
 //   notify:<slug>          l'ultimo avviso email mandato ad Alberto (vedi «Avvisi» più sotto)
+//   seen:<slug>            c'è stato un avviso di apertura nelle ultime OPEN_QUIET ore (scade da solo)
 // Segreti (wrangler secret put, mai nei file): SESSION_KEY, PASS_<SLUG> (es. PASS_STELLAIMMOBILIARE),
 // MAIL_URL e MAIL_KEY (relè Apps Script in workers/preventivi-mail/, con una chiave sua).
 
@@ -268,6 +269,54 @@ async function notify(env, slug, now = Date.now()) {
   return 'email inviata';
 }
 
+// Avviso di apertura: qualcuno è entrato con la password, oppure è tornato su un dispositivo già entrato.
+// Al massimo un'email ogni OPEN_QUIET ore per questionario (anche Alberto, quando apre la pagina, la riceve).
+const OPEN_QUIET = 3;
+
+function device(ua) {
+  const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android'
+    : /Macintosh|Mac OS X/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'dispositivo sconosciuto';
+  const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\/|FxiOS/.test(ua) ? 'Firefox'
+    : /Chrome\/|CriOS/.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : '';
+  return browser ? `${os}, ${browser}` : os;
+}
+
+async function notifyOpen(env, slug, request, how) {
+  if (!env.MAIL_URL || !env.MAIL_KEY) return 'relè non configurato';
+  const key = `seen:${slug}`;
+  if (await env.Q.get(key)) return 'già avvisato da poco';
+  const now = new Date().toISOString();
+  await env.Q.put(key, now, { expirationTtl: OPEN_QUIET * 3600 });
+
+  const [form, state] = await Promise.all([loadForm(env, slug), loadAnswers(env, slug)]);
+  if (!form) return 'senza domande';
+  const values = state.values || {};
+  const list = questionList(form);
+  const done = list.filter(({ keys }) => keys.some((k) => filled(values[k]))).length;
+  const client = String(form.client || slug).split(' · ')[0];
+  const cf = request.cf || {};
+  const place = [cf.city, cf.country].filter(Boolean).join(', ');
+  const p = 'margin:0 0 12px';
+  const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1a1a1a;max-width:640px">
+<p style="${p}">Il questionario è stato aperto ${esc(day(now))} alle ${esc(hour(now))} (ora italiana), ${how === 'login' ? 'inserendo la password' : 'da un dispositivo già entrato in precedenza'}.</p>
+<p style="${p}">Dispositivo: ${esc(device(request.headers.get('User-Agent') || ''))}${place ? `. Luogo approssimativo, dall'indirizzo IP: ${esc(place)}` : ''}.</p>
+<p style="${p}">Domande con risposta finora: <b>${done} su ${list.length}</b>${state.submittedAt ? '. Il questionario è già segnato come completo' : ''}. Se qualcuno compila, arriva un'altra email 15 minuti dopo l'ultima modifica.</p>
+<p style="margin:24px 0 12px"><a href="${SITE}/${slug}/" style="color:#0b3d91">Apri il questionario</a> (con la password).</p>
+<p style="margin:0;color:#777;font-size:12px">Avviso automatico di bebroggi.it: al massimo uno ogni ${OPEN_QUIET} ore per questionario. Arriva anche quando apri la pagina tu.</p>
+</div>`;
+  const ok = await relay(env, {
+    perMe: true,
+    subject: `Questionario ${client}: aperto adesso`,
+    html,
+    text: `Il questionario ${client} è stato aperto ${day(now)} alle ${hour(now)}. Domande con risposta: ${done} su ${list.length}. ${SITE}/${slug}/`
+  });
+  if (!ok) {
+    await env.Q.delete(key); // riprova alla prossima apertura
+    return 'relè non raggiungibile';
+  }
+  return 'email inviata';
+}
+
 async function notifyAll(env) {
   const out = {};
   let cursor;
@@ -325,6 +374,7 @@ export default {
         return reply({ error: 'wrong_password' }, 401, h);
       }
       const token = await makeToken(env, slug);
+      ctx.waitUntil(notifyOpen(env, slug, request, 'login').catch(() => null));
       return reply({ token, ...payload(form, await loadAnswers(env, slug)) }, 200, h);
     }
 
@@ -336,6 +386,7 @@ export default {
       if (!form) return reply({ error: 'not_found' }, 404, h);
 
       if (!parts[3] && request.method === 'GET') {
+        ctx.waitUntil(notifyOpen(env, slug, request, 'token').catch(() => null));
         return reply(payload(form, await loadAnswers(env, slug)), 200, h);
       }
 

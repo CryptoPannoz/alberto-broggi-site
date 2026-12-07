@@ -330,7 +330,8 @@
         : el('textarea', { class: 'qin', id, rows: '4', 'data-key': q.id, 'aria-describedby': hintId });
       field.value = values[q.id] || '';
       ctl = el('div', { class: 'qq__ctl' }, field, q.type === 'textarea' ? el('div', { class: 'qq__print', 'data-print': q.id, 'aria-hidden': 'true' }) : null);
-      node.append(el('div', { class: 'qq__head' }, num, el('label', { class: 'qq__label', for: id, text: q.label })), hint, ctl);
+      // niente append(null): scriverebbe «null» nella pagina quando la domanda non ha una nota
+      node.append(el('div', { class: 'qq__head' }, num, el('label', { class: 'qq__label', for: id, text: q.label })), ...[hint, ctl].filter(Boolean));
     } else if (q.type === 'grid') {
       ctl = el('div', { class: 'qq__ctl qgrid' }, q.rows.map((r) => {
         const rid = `${id}-${r.id}`;
