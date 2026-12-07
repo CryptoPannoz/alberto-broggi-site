@@ -236,7 +236,14 @@ body.pv-copia main.wrap { max-width: 50rem; }
   .pv-page { --wrap: none; }
   .pv-page .wrap { padding-inline: 0; }
   .pv-doc { padding-top: 0; }
+  /* carta e PDF: testo più compatto, i riquadri degli obiettivi possono andare a capo pagina */
+  html { font-size: 12.5px; }
+  body { font-size: 1rem; }
   .pv-title { font-size: 20pt; }
-  .pv-sec h2, .pv-ob h3 { break-after: avoid; }
-  .pv-key, .pv-ob, .pv-ob__ok, .pv-summary div, .pv-conds div, .pv-price tr, .pv-sign { break-inside: avoid; }
+  .pv-sec, .pv-sec + .pv-fold, .pv-fold[open] + .pv-fold { margin-top: 22px; }
+  .pv-key { margin-top: 18px; padding: 16px 18px; }
+  .pv-ob { margin-top: 12px; padding: 14px 16px; }
+  .pv-sec h2, .pv-ob h3, .pv-ob__n, .pv-ob__intro { break-after: avoid; }
+  .pv-key, .pv-ob li, .pv-ob__ok, .pv-summary div, .pv-conds div, .pv-price tr, .pv-sign, .pv-signed { break-inside: avoid; }
+  body.pv-copia main.wrap { max-width: none; padding: 0; }
 }
