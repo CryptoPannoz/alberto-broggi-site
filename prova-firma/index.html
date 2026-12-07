@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Preventivo di prova · Area riservata — Alberto Broggi</title>
-  <meta name="description" content="Area riservata: preventivo da leggere e firmare." />
+  <title>Proposta riservata — Alberto Broggi</title>
+  <meta name="description" content="Documento riservato: proposta da leggere e firmare." />
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="theme-color" content="#ffffff" />
@@ -20,20 +20,12 @@
 </head>
 <!-- Il testo del preventivo non sta in questa pagina: arriva dal Worker solo con la password. -->
 <body class="q-page pv-page" data-doc="prova">
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-    <symbol id="f-a" viewBox="0 0 30 20"><path d="M0 0H15V20H0Z" fill="#fff"/><path d="M15 0H30L22 10L30 20H15Z" fill="#1446a0"/><path d="M15 .4H.4V19.6H15" fill="none" stroke="#0e1a2b" stroke-width=".8"/></symbol>
-    <symbol id="f-b" viewBox="0 0 30 20"><path d="M0 0H30L22 10L30 20H0Z" fill="#d7262e"/></symbol>
-    <symbol id="f-n" viewBox="0 0 30 20"><rect width="30" height="20" fill="#fff"/><path d="M0 0H7.5V5H0ZM15 0H22.5V5H15ZM7.5 5H15V10H7.5ZM22.5 5H30V10H22.5ZM0 10H7.5V15H0ZM15 10H22.5V15H15ZM7.5 15H15V20H7.5ZM22.5 15H30V20H22.5Z" fill="#1446a0"/><rect x=".4" y=".4" width="29.2" height="19.2" fill="none" stroke="#0e1a2b" stroke-width=".8"/></symbol>
-    <symbol id="f-o" viewBox="0 0 30 20"><path d="M0 0H30V20Z" fill="#d7262e"/><path d="M0 0V20H30Z" fill="#f6c519"/></symbol>
-    <symbol id="f-u" viewBox="0 0 30 20"><rect width="30" height="20" fill="#fff"/><path d="M0 0H15V10H0ZM15 10H30V20H15Z" fill="#d7262e"/><rect x=".4" y=".4" width="29.2" height="19.2" fill="none" stroke="#0e1a2b" stroke-width=".8"/></symbol>
-  </svg>
-
   <a class="skip-link" href="#main">Vai al contenuto</a>
 
   <header class="masthead">
     <div class="wrap">
-      <a class="brand" href="/" aria-label="Alberto Broggi, home"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-a"/></svg><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-b"/></svg><span>Alberto Broggi</span></a>
-      <span class="q-tag mono" id="pv-tag">Area riservata · Preventivo</span>
+      <a class="brand" href="/" aria-label="Alberto Broggi, home"><span>Alberto Broggi</span></a>
+      <span class="q-tag mono" id="pv-tag">Documento riservato</span>
       <p class="q-status mono" id="pv-state" role="status" hidden><i aria-hidden="true"></i><span id="pv-state-text"></span></p>
       <button class="btn btn--small btn--ghost" type="button" id="pv-logout" hidden>Esci</button>
     </div>
@@ -43,17 +35,9 @@
     <section class="gate wrap" id="gate" aria-labelledby="gate-title">
       <div class="gate__grid">
         <div>
-          <div class="gate__hoist" aria-hidden="true">
-            <svg class="flag" viewBox="0 0 30 20" style="--k:0"><use href="#f-n"/></svg>
-            <svg class="flag" viewBox="0 0 30 20" style="--k:1"><use href="#f-o"/></svg>
-            <svg class="flag" viewBox="0 0 30 20" style="--k:2"><use href="#f-u"/></svg>
-          </div>
-          <p class="gate__say">N·O·U nel codice dei segnali</p>
-        </div>
-        <div>
-          <p class="gate__kicker mono">Area riservata</p>
-          <h1 id="gate-title">Preventivo</h1>
-          <p class="gate__text">La proposta di collaborazione da leggere e, se va bene, da firmare qui, con il mouse o con il dito. Dopo la firma arriva una copia per email.</p>
+          <p class="gate__kicker mono">Documento riservato</p>
+          <h1 id="gate-title">Proposta di collaborazione</h1>
+          <p class="gate__text">Inserite la password ricevuta per email per leggere la proposta. Se la accettate, potete firmarla su questa pagina; una copia firmata arriva per email.</p>
           <form class="gate__form" id="gate-form" novalidate>
             <input type="text" name="username" value="Preventivo" autocomplete="username" hidden />
             <label class="gate__label" for="gate-pw">Password</label>
@@ -62,10 +46,10 @@
               <button class="pw__eye" type="button" id="gate-eye" aria-controls="gate-pw" aria-pressed="false">Mostra</button>
             </div>
             <p class="gate__err" id="gate-err" role="alert"></p>
-            <button class="btn gate__go" type="submit" id="gate-go">Apri il preventivo <span class="arr arr--right" aria-hidden="true">→</span></button>
+            <button class="btn gate__go" type="submit" id="gate-go">Apri la proposta</button>
           </form>
-          <p class="gate__help">Non avete la password? Chiedetela ad Alberto: ve l'ha mandata per email.</p>
-          <noscript><p class="gate__err">Per leggere e firmare il preventivo serve JavaScript attivo nel browser.</p></noscript>
+          <p class="gate__help">Password smarrita? Scrivete ad Alberto Broggi.</p>
+          <noscript><p class="gate__err">Per leggere e firmare la proposta serve JavaScript attivo nel browser.</p></noscript>
         </div>
       </div>
     </section>
@@ -75,7 +59,7 @@
 
       <section class="pv-sign wrap" id="firma" aria-labelledby="firma-title">
         <div class="pv-sign__label">
-          <p class="mono">Firma</p>
+          <p class="pv-n">6</p>
           <h2 id="firma-title" class="pv-sign__title">Per accettazione</h2>
         </div>
 
@@ -118,12 +102,12 @@
 
             <label class="pv-ok">
               <input type="checkbox" id="pv-consenso" aria-describedby="pv-consenso-err" />
-              <span id="pv-consenso-text">Ho letto il preventivo e lo accetto.</span>
+              <span id="pv-consenso-text">Ho letto la proposta e la accetto.</span>
             </label>
             <p class="pv-err" id="pv-consenso-err"></p>
 
             <div class="pv-actions">
-              <button class="btn" type="submit" id="pv-go">Firma e conferma <span class="arr arr--right" aria-hidden="true">→</span></button>
+              <button class="btn" type="submit" id="pv-go">Firma e conferma</button>
               <p class="pv-note">Si registrano nome, ruolo, data e ora, indirizzo IP e l'impronta del testo firmato. Firma elettronica semplice (Reg. UE 910/2014, art. 3).</p>
             </div>
             <p class="pv-err pv-err--big" id="pv-send-err" role="alert"></p>
@@ -131,7 +115,7 @@
 
           <!-- Scaduto -->
           <div id="pv-expired" class="pv-box" hidden>
-            <p><b>Il preventivo è scaduto.</b> Scrivete ad Alberto: ne prepara uno aggiornato.</p>
+            <p><b>La proposta è scaduta.</b> Scrivete ad Alberto Broggi per una versione aggiornata.</p>
           </div>
 
           <!-- Firmato -->

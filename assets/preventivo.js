@@ -115,7 +115,7 @@
     showGate(!r ? 'Connessione non riuscita. Controllate la rete e riprovate.'
       : r.status === 401 ? 'Password non corretta. Controllatela e riprovate.'
       : r.status === 429 ? 'Troppi tentativi. Riprovate tra un’ora, oppure scrivete ad Alberto.'
-      : 'Questo preventivo non è disponibile. Scrivete ad Alberto.');
+      : 'Questa proposta non è disponibile. Scrivete ad Alberto Broggi.');
     ui.pw.focus();
   });
 
@@ -131,8 +131,8 @@
   function start(payload, fromLogin) {
     data = payload;
     const d = data.doc;
-    doc.title = `${d.codice} ${d.rev} · Area riservata — Alberto Broggi`;
-    ui.tag.textContent = `Area riservata · ${d.codice} · ${d.rev}`;
+    doc.title = `${d.codice} ${d.rev} · Proposta riservata — Alberto Broggi`;
+    ui.tag.textContent = `Proposta ${d.codice} · ${d.rev}`;
     ui.body.innerHTML = d.html; // testo scritto da Alberto, caricato da lui nel Worker
     // tabelle che su telefono vanno a righe: ogni cella prende l'etichetta della sua colonna
     for (const t of ui.body.querySelectorAll('.pv-table--stack')) {
@@ -174,7 +174,7 @@
     ui.expired.hidden = true;
     setState('dirty', d.valido_fino ? `Da firmare entro il ${fmtShort.format(new Date(`${d.valido_fino}T12:00:00`))}` : 'Da firmare');
     ui.per.textContent = d.firma_per ? `Firmate per ${d.firma_per}.` : '';
-    ui.consensoText.textContent = `Ho letto il preventivo ${d.codice} ${d.rev} e lo accetto${d.firma_per ? ` per conto di ${d.firma_per}` : ''}.`;
+    ui.consensoText.textContent = `Ho letto la proposta ${d.codice} ${d.rev} e la accetto${d.firma_per ? ` per conto di ${d.firma_per}` : ''}.`;
     ui.fatture.replaceChildren();
     const opts = Array.isArray(d.fatture) ? d.fatture : [];
     ui.fattureBox.hidden = !opts.length;
@@ -203,7 +203,7 @@
     ui.expired.hidden = true;
     ui.done.hidden = false;
     setState('saved', `Firmato il ${fmtShort.format(new Date(f.at))}`);
-    ui.doneTitle.textContent = justSigned ? 'Firmato. Grazie!' : 'Firmato';
+    ui.doneTitle.textContent = justSigned ? 'Firmato. Grazie.' : 'Firmato';
     ui.doneImg.src = f.png;
     ui.doneImg.alt = `Firma di ${f.nome}`;
     ui.doneAudit.replaceChildren(...auditRows(f).map(([k, v]) => el('div', {}, el('dt', { text: k }), el('dd', { text: v }))));
@@ -460,7 +460,7 @@
     if (r && r.status === 410) { showExpired(); return; }
     setState('error', 'Firma non inviata');
     ui.sendErr.textContent = !r ? 'Connessione non riuscita: la firma non è partita. Controllate la rete e riprovate.'
-      : r.status === 409 ? 'Il preventivo è stato aggiornato mentre lo leggevate: ricaricate la pagina e rileggetelo prima di firmare.'
+      : r.status === 409 ? 'La proposta è stata aggiornata mentre la leggevate: ricaricate la pagina e rileggetela prima di firmare.'
       : 'Qualcosa non ha funzionato: la firma non è partita. Riprovate, oppure scrivete ad Alberto.';
   }
 
