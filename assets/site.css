@@ -241,7 +241,7 @@ button { font: inherit; color: inherit; }
 .sec { position: relative; padding-block: 28px 80px; }
 .sec::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--ink); transform-origin: left; transition: transform 1.3s var(--ease); }
 .sec > .wrap { display: grid; gap: 18px; }
-.sec__title { margin: 0; font-weight: 400; }
+.sec__title { margin: 0; font-weight: 400; text-wrap: balance; }
 .sec__title .flag { display: block; width: 33px; height: 22px; margin-bottom: 12px; }
 .sec__title b { display: block; margin-top: 6px; font-family: var(--font); font-size: 1.4rem; font-weight: 500; line-height: 1.2; letter-spacing: -.02em; text-transform: none; }
 .sec__body { min-width: 0; }
@@ -477,7 +477,26 @@ button { font: inherit; color: inherit; }
 .flow span.on { background: var(--yellow); }
 .flow b { font-weight: 400; }
 
-/* ─── Diario: colonne di giornale ─── */
+/* ─── Blog: l'ultimo articolo in evidenza ─── */
+.feature { border-top: 1px solid var(--ink); }
+.feature a { display: grid; gap: 18px 34px; padding: 22px 0 28px; border-bottom: 1px solid var(--hair); text-decoration: none; }
+@media (min-width: 900px) { .feature a { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; } }
+.feature__img { display: block; overflow: hidden; aspect-ratio: 16 / 9; background: var(--ink); }
+.feature__img img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--ease); }
+.feature a:hover .feature__img img { transform: scale(1.03); }
+.feature__txt { display: flex; flex-direction: column; gap: 10px; }
+.feature__kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.feature__badge { padding: 4px 8px 5px; background: var(--red); color: var(--paper); font-family: var(--font); font-size: var(--fs-xs); letter-spacing: .05em; text-transform: uppercase; }
+.feature time { color: var(--grey); font-family: var(--font); font-size: var(--fs-xs); letter-spacing: .05em; text-transform: uppercase; }
+.feature strong { font-size: clamp(1.5rem, 2.4vw, 2.05rem); font-weight: 500; line-height: 1.15; letter-spacing: -.025em; }
+.feature__sum { color: var(--grey); font-size: 1.05rem; line-height: 1.45; }
+.feature em { padding-top: 4px; font-family: var(--font); font-size: .68rem; font-style: normal; letter-spacing: .05em; text-transform: uppercase; }
+.feature em::after { content: "→"; display: inline-block; margin-left: .4em; transition: transform .3s var(--ease); }
+.feature a:hover strong { text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--red); text-underline-offset: .18em; }
+.feature a:hover em { color: var(--red); }
+.feature a:hover em::after { transform: translateX(5px); }
+
+/* ─── Un articolo per ogni app: colonne di giornale ─── */
 .posts { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
 @media (min-width: 760px) { .posts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .post { position: relative; }

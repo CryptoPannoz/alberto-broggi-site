@@ -36,10 +36,11 @@ Copy stays factual: numbers and names, no slogans.
 3. Work: one table, current roles then earlier ones; each row = years · logo · company · role · numbers, expandable
 4. Projects: Vento Barcolana and RealEstate AI showcases (browser + phone mockups), then hospitality cards
 5. Tools: six live mini-demos (rental yield, rent vs buy, Holiday Radar, utilities, VentoTrieste, FiscalNinja), then 101 Desideri and the CRM dashboard
-6. Blog (Diario): six latest articles in newspaper columns
-7. Sailing (CV velico): odometer + ring, regattas table, cruises/deliveries/training behind a fold
-8. Off the clock: photo and video grid with a viewer (arrows, swipe, Esc)
-9. Contact: blue duotone section over the Barcolana video
+6. Blog: the latest article, featured with its cover
+7. Un articolo per ogni app: six latest app articles in newspaper columns
+8. Sailing (CV velico): odometer + ring, regattas table, cruises/deliveries/training behind a fold
+9. Off the clock: photo and video grid with a viewer (arrows, swipe, Esc)
+10. Contact: blue duotone section over the Barcolana video
 
 ## Local preview
 Open `index.html` in a browser, or:
