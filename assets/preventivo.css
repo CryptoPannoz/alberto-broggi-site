@@ -1,6 +1,7 @@
 /* Preventivi privati dei clienti (bebroggi.it/<codice>/).
    Si appoggia a site.css e questionario.css (accesso, campi, scelte, piè di pagina) per carattere e campi,
-   ma ha un aspetto da documento: una colonna, filetti sottili, nessun colore di richiamo né bandiere.
+   ma ha un aspetto da documento: una colonna, filetti sottili, niente bandiere. Il giallo del sito solo come
+   accento: riquadro del prezzo, tasto per firmare, segni degli obiettivi.
    Il testo del preventivo arriva dal Worker e usa le classi pv-*; vale anche per la copia firmata
    allegata all'email (body.pv-copia, senza la pagina intorno). */
 
@@ -44,24 +45,29 @@
 .pv-title { margin: clamp(32px, 5vw, 48px) 0 0; font-size: clamp(1.9rem, 4.4vw, 2.5rem); font-weight: 500; line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
 .pv-lead { margin: 10px 0 0; color: var(--ink2); font-size: 1.15rem; line-height: 1.5; }
 
-/* la proposta in sintesi: corrispettivo, sedute, pagamento (e il tasto per firmare, aggiunto dalla pagina) */
-.pv-key { margin-top: clamp(24px, 4vw, 36px); padding: 20px 22px 22px; border: 1px solid var(--ink); }
-.pv-key__t { margin: 0 0 14px; color: var(--grey); font-size: var(--fs-xs); font-weight: 500; letter-spacing: .07em; text-transform: uppercase; }
-.pv-key__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
-.pv-key__grid > div { min-width: 0; padding: 0 18px; border-left: 1px solid var(--hair); }
-.pv-key__grid > div:first-child { padding-left: 0; border-left: 0; }
-.pv-key__grid dt { color: var(--grey); font-size: .95rem; line-height: 1.4; }
-.pv-key__grid dd { display: grid; gap: 2px; margin: 6px 0 0; }
-.pv-key__v { font-size: clamp(1.7rem, 3.4vw, 2.1rem); font-weight: 500; line-height: 1.15; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
-.pv-key__v--txt { font-size: 1.2rem; line-height: 1.3; }
-.pv-key__s { color: var(--ink2); font-size: .95rem; line-height: 1.45; }
-.pv-key__cta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 20px 0 0; padding-top: 18px; border-top: 1px solid var(--hair); }
-.pv-key__cta span { color: var(--grey); }
+/* la proposta in sintesi: il prezzo ben in vista (il tasto per firmare lo aggiunge la pagina) */
+.pv-key {
+  margin-top: clamp(24px, 4vw, 36px); padding: clamp(22px, 4vw, 32px);
+  border-top: 4px solid var(--yellow); background: var(--ink); color: var(--paper);
+}
+.pv-key__t { margin: 0 0 18px; color: var(--yellow); font-size: var(--fs-xs); font-weight: 500; letter-spacing: .09em; text-transform: uppercase; }
+.pv-key__k { margin: 0; color: rgba(255, 255, 255, .74); font-size: .95rem; }
+.pv-key__price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; margin: 4px 0 0; }
+.pv-key__eur { color: var(--yellow); font-size: clamp(2.6rem, 7vw, 3.6rem); font-weight: 500; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pv-key__plus { font-size: clamp(1.15rem, 2.6vw, 1.4rem); font-weight: 500; line-height: 1.3; }
+.pv-key__note { margin: 10px 0 0; color: rgba(255, 255, 255, .74); font-size: .95rem; line-height: 1.5; }
+.pv-key__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; margin: 22px 0 0; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, .22); }
+.pv-key__grid dt { color: rgba(255, 255, 255, .74); font-size: .9rem; }
+.pv-key__grid dd { margin: 4px 0 0; font-size: 1.05rem; line-height: 1.45; }
+.pv-key__cta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 24px 0 0; }
+.pv-key__cta span { color: rgba(255, 255, 255, .74); }
+.pv-page .pv-key .btn { background: var(--yellow); border-color: var(--yellow); color: var(--ink); }
+.pv-page .pv-key .btn:hover { background: var(--paper); border-color: var(--paper); color: var(--ink); }
+.pv-page .pv-key .btn--ghost { background: transparent; border-color: rgba(255, 255, 255, .7); color: var(--paper); }
+.pv-page .pv-key .btn--ghost:hover { background: var(--paper); border-color: var(--paper); color: var(--ink); }
+.pv-key :focus-visible { outline-color: var(--yellow); }
 @media (max-width: 640px) {
-  .pv-key { padding: 18px 16px 18px; }
   .pv-key__grid { grid-template-columns: minmax(0, 1fr); }
-  .pv-key__grid > div { padding: 12px 0; border-left: 0; border-top: 1px solid var(--hair); }
-  .pv-key__grid > div:first-child { padding-top: 0; border-top: 0; }
   .pv-key__cta .btn { width: 100%; justify-content: center; }
 }
 
@@ -112,7 +118,8 @@
 .pv-ob__list li { padding-left: 4px; color: var(--ink2); line-height: 1.6; }
 .pv-ob__list li::marker { color: var(--grey); font-variant-numeric: tabular-nums; }
 .pv-ob__list b { color: var(--ink); font-weight: 500; }
-.pv-ob__ok { margin-top: 18px; padding: 12px 16px 14px; background: var(--wash); }
+.pv-ob__n::before { content: ""; display: inline-block; width: 8px; height: 8px; margin: 0 8px 1px 0; background: var(--yellow); }
+.pv-ob__ok { margin-top: 18px; padding: 12px 16px 14px; border-left: 3px solid var(--yellow); background: var(--wash); }
 .pv-ob__ok p:last-child { margin: 0; line-height: 1.6; }
 @media (max-width: 560px) { .pv-ob { padding: 16px 16px 18px; } }
 
@@ -201,6 +208,8 @@
 .pv-bar__text { display: grid; gap: 2px; min-width: 0; margin: 0; font-size: .95rem; line-height: 1.35; }
 .pv-bar__text .mono { color: var(--grey); font-size: var(--fs-xs); letter-spacing: .07em; text-transform: uppercase; }
 .pv-bar__go { flex: none; }
+.pv-page .pv-bar__go { background: var(--yellow); border-color: var(--ink); color: var(--ink); }
+.pv-page .pv-bar__go:hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 html.pv-bar-on { scroll-padding-bottom: 96px; }
 @media (max-width: 480px) {
   .pv-bar__text { display: none; }
@@ -219,6 +228,10 @@ body.pv-copia main.wrap { max-width: 50rem; }
   @page { margin: 18mm 16mm; }
   #pv-form, #pv-expired, #pv-print, .pv-signed__mail, .pv-dialog, .pv-bar, .pv-key__cta { display: none !important; }
   .pv-fold > summary h2::after { content: none; }
+  .pv-key { border: 1px solid var(--ink); border-top: 4px solid var(--yellow); background: none; color: var(--ink); }
+  .pv-key__t, .pv-key__eur { color: var(--ink); }
+  .pv-key__k, .pv-key__note, .pv-key__grid dt { color: var(--grey); }
+  .pv-key__grid { border-top-color: var(--hair); }
   .pv-sign:has(#pv-done[hidden]) { display: none !important; }
   .pv-page { --wrap: none; }
   .pv-page .wrap { padding-inline: 0; }
