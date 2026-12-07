@@ -1,6 +1,6 @@
 // Prepara il JSON di un preventivo per il KV del Worker bebroggi-preventivi.
 // Uso: node tools/preventivo-kv.mjs _privato/preventivi/<slug>
-//   legge <slug>.json (dati: codice, rev, titolo, valido_fino, firma_per, fatture, email)
+//   legge <slug>.json (dati: codice, rev, titolo, valido_fino, firma_per, firmatari, email)
 //   e <slug>.html (il testo), scrive <slug>.kv.json e stampa il comando per caricarlo.
 // I file stanno in _privato/ (fuori da git): contengono gli indirizzi del cliente.
 import { readFileSync, writeFileSync } from 'node:fs';

@@ -44,6 +44,27 @@
 .pv-title { margin: clamp(32px, 5vw, 48px) 0 0; font-size: clamp(1.9rem, 4.4vw, 2.5rem); font-weight: 500; line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
 .pv-lead { margin: 10px 0 0; color: var(--ink2); font-size: 1.15rem; line-height: 1.5; }
 
+/* la proposta in sintesi: corrispettivo, sedute, pagamento (e il tasto per firmare, aggiunto dalla pagina) */
+.pv-key { margin-top: clamp(24px, 4vw, 36px); padding: 20px 22px 22px; border: 1px solid var(--ink); }
+.pv-key__t { margin: 0 0 14px; color: var(--grey); font-size: var(--fs-xs); font-weight: 500; letter-spacing: .07em; text-transform: uppercase; }
+.pv-key__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
+.pv-key__grid > div { min-width: 0; padding: 0 18px; border-left: 1px solid var(--hair); }
+.pv-key__grid > div:first-child { padding-left: 0; border-left: 0; }
+.pv-key__grid dt { color: var(--grey); font-size: .95rem; line-height: 1.4; }
+.pv-key__grid dd { display: grid; gap: 2px; margin: 6px 0 0; }
+.pv-key__v { font-size: clamp(1.7rem, 3.4vw, 2.1rem); font-weight: 500; line-height: 1.15; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.pv-key__v--txt { font-size: 1.2rem; line-height: 1.3; }
+.pv-key__s { color: var(--ink2); font-size: .95rem; line-height: 1.45; }
+.pv-key__cta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 20px 0 0; padding-top: 18px; border-top: 1px solid var(--hair); }
+.pv-key__cta span { color: var(--grey); }
+@media (max-width: 640px) {
+  .pv-key { padding: 18px 16px 18px; }
+  .pv-key__grid { grid-template-columns: minmax(0, 1fr); }
+  .pv-key__grid > div { padding: 12px 0; border-left: 0; border-top: 1px solid var(--hair); }
+  .pv-key__grid > div:first-child { padding-top: 0; border-top: 0; }
+  .pv-key__cta .btn { width: 100%; justify-content: center; }
+}
+
 /* sezioni numerate */
 .pv-sec { margin-top: clamp(36px, 5vw, 56px); }
 .pv-sec h2, .pv-sign__label {
@@ -53,6 +74,25 @@
 .pv-sec h2 { margin-bottom: 16px; }
 .pv-n { margin: 0; min-width: 1.1em; color: var(--grey); font-size: 1.3rem; font-weight: 500; font-variant-numeric: tabular-nums; }
 .pv-sec > p { margin: 0 0 16px; color: var(--ink2); line-height: 1.65; }
+
+/* sezioni a tendina (ruoli, corrispettivo, condizioni): si aprono toccando il titolo */
+.pv-fold > summary { display: block; list-style: none; cursor: pointer; }
+.pv-fold > summary::-webkit-details-marker { display: none; }
+.pv-fold > summary h2 { margin-bottom: 0; padding-top: 10px; }
+.pv-fold[open] > summary h2 { margin-bottom: 4px; }
+.pv-fold > summary + * { border-top: 0; }
+.pv-fold > summary + .pv-price tr:first-child > * { border-top: 0; }
+.pv-fold > summary h2::after {
+  content: ""; flex: none; align-self: center; width: 9px; height: 9px; margin: 0 6px 0 auto;
+  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: translateY(-3px) rotate(45deg); transition: transform .15s ease-out;
+}
+.pv-fold[open] > summary h2::after { transform: translateY(2px) rotate(-135deg); }
+.pv-fold > summary:hover h2, .pv-fold > summary:hover .pv-n { color: var(--blue); }
+.pv-fold > summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.pv-sec + .pv-fold { margin-top: clamp(36px, 5vw, 56px); }
+.pv-fold + .pv-fold { margin-top: 4px; }
+.pv-fold[open] + .pv-fold { margin-top: clamp(28px, 4vw, 40px); }
 
 /* coppie voce · testo (sintesi, ruoli, condizioni) */
 .pv-summary, .pv-conds { margin: 0; border-top: 1px solid var(--hair); }
@@ -88,6 +128,7 @@
 
 /* ─── Firma ─── */
 .pv-sign { margin-top: clamp(36px, 5vw, 56px); }
+.pv-sign:focus { outline: none; }
 .pv-sign__lead { margin: 0 0 18px; color: var(--ink2); }
 .pv-fields { display: grid; gap: 4px 18px; }
 @media (min-width: 640px) { .pv-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -149,6 +190,23 @@
 .pv-dialog__img { width: 100%; height: auto; border: 1px solid var(--hair); background: #fff; }
 .pv-dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 6px; }
 
+/* barra in fondo allo schermo: «Firma per accettazione» mentre si legge */
+.pv-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--ink); background: var(--paper);
+  transform: translateY(100%); visibility: hidden; transition: transform .2s ease-out, visibility 0s linear .2s;
+}
+.pv-bar.is-on { transform: none; visibility: visible; transition: transform .2s ease-out; }
+.pv-bar__in { display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; min-height: 68px; padding-block: 10px; }
+.pv-bar__text { display: grid; gap: 2px; min-width: 0; margin: 0; font-size: .95rem; line-height: 1.35; }
+.pv-bar__text .mono { color: var(--grey); font-size: var(--fs-xs); letter-spacing: .07em; text-transform: uppercase; }
+.pv-bar__go { flex: none; }
+html.pv-bar-on { scroll-padding-bottom: 96px; }
+@media (max-width: 480px) {
+  .pv-bar__text { display: none; }
+  .pv-bar__go { flex: 1; justify-content: center; }
+}
+
 /* copia firmata allegata all'email */
 body.pv-copia main.wrap { max-width: 50rem; }
 .pv-copia .pv-signed { margin-top: 40px; padding-top: 24px; border-top: 1px solid #0e1a2b; }
@@ -159,12 +217,13 @@ body.pv-copia main.wrap { max-width: 50rem; }
 
 @media print {
   @page { margin: 18mm 16mm; }
-  #pv-form, #pv-expired, #pv-print, .pv-signed__mail, .pv-dialog { display: none !important; }
+  #pv-form, #pv-expired, #pv-print, .pv-signed__mail, .pv-dialog, .pv-bar, .pv-key__cta { display: none !important; }
+  .pv-fold > summary h2::after { content: none; }
   .pv-sign:has(#pv-done[hidden]) { display: none !important; }
   .pv-page { --wrap: none; }
   .pv-page .wrap { padding-inline: 0; }
   .pv-doc { padding-top: 0; }
   .pv-title { font-size: 20pt; }
   .pv-sec h2, .pv-ob h3 { break-after: avoid; }
-  .pv-ob, .pv-ob__ok, .pv-summary div, .pv-conds div, .pv-price tr, .pv-sign { break-inside: avoid; }
+  .pv-key, .pv-ob, .pv-ob__ok, .pv-summary div, .pv-conds div, .pv-price tr, .pv-sign { break-inside: avoid; }
 }

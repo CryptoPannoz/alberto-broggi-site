@@ -6,8 +6,9 @@
 //
 // KV (binding P):
 //   doc:<slug>        il preventivo (JSON caricato a mano da un file fuori da git, _privato/preventivi/):
-//                     { codice, rev, titolo, data, valido_fino, firma_per, fatture[], html, email: { cliente: { to[], cc[] } | { perMe: true } } }
-//   firma:<slug>      la firma: { nome, ruolo, fatture, modo, at, hash, ip, ua, png, mail: { io, cliente } }
+//                     { codice, rev, titolo, data, valido_fino, firma_per, firmatari[], html, email: { cliente: { to[], cc[] } | { perMe: true } } }
+//                     firmatari: se c'è, firma solo una delle persone elencate (per conto di firma_per)
+//   firma:<slug>      la firma: { nome, ruolo, modo, at, hash, ip, ua, png, mail: { io, cliente } }
 //   fail:<slug>:<ip>  tentativi di password sbagliati nell'ultima ora
 // Segreti (wrangler secret put, mai nei file): SESSION_KEY, MAIL_URL, MAIL_KEY, PASS_<SLUG> (es. PASS_NOU002).
 
@@ -100,8 +101,8 @@ const scaduto = (doc) => Boolean(doc.valido_fino && oggiRoma() > doc.valido_fino
 
 function firmaPubblica(f) {
   if (!f) return null;
-  const { nome, ruolo, fatture, modo, at, hash, png, mail } = f;
-  return { nome, ruolo, fatture, modo, at, hash, png, mail: { io: Boolean(mail?.io), cliente: Boolean(mail?.cliente) } };
+  const { nome, ruolo, modo, at, hash, png, mail } = f;
+  return { nome, ruolo, modo, at, hash, png, mail: { io: Boolean(mail?.io), cliente: Boolean(mail?.cliente) } };
 }
 
 async function payload(doc, firma) {
@@ -118,8 +119,7 @@ function righe(doc, firma, slug, conIp) {
   const r = [
     ['Documento', `${doc.codice} · ${doc.rev}`],
     ['Firmato da', `${firma.nome} · ${firma.ruolo}`],
-    ['Per', doc.firma_per || ''],
-    ['Fatture', firma.fatture || '—'],
+    ['Per conto di', doc.firma_per || '—'],
     ['Data e ora', `${quando(firma.at)} (ora italiana)`],
     ['Firma', firma.modo === 'scritta' ? 'nome scritto e confermato' : 'disegnata a mano'],
     ['Impronta del testo', `SHA-256 ${firma.hash}`],
@@ -146,6 +146,9 @@ ${apertura}
 </div></body></html>`;
 }
 
+// Nella copia le sezioni a tendina sono già aperte (si legge e si stampa senza script).
+const aperto = (html) => html.replace(/<details\b(?![^>]*\sopen[\s>=])/g, '<details open');
+
 function copiaFirmata(doc, firma, slug) {
   const rows = righe(doc, firma, slug, false)
     .map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`)
@@ -154,7 +157,7 @@ function copiaFirmata(doc, firma, slug) {
 <title>${esc(doc.codice)} ${esc(doc.rev)} — firmato</title>
 <link rel="stylesheet" href="${SITE}/assets/site.css"><link rel="stylesheet" href="${SITE}/assets/preventivo.css">
 <style>body{font-family:"Google Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#0e1a2b;margin:0}.wrap{max-width:1000px;margin:0 auto;padding:24px}</style>
-</head><body class="pv-copia"><main class="wrap"><article class="pv-doc">${doc.html}</article>
+</head><body class="pv-copia"><main class="wrap"><article class="pv-doc">${aperto(doc.html)}</article>
 <section class="pv-signed"><p class="mono">Firmato per accettazione</p>
 <img class="pv-signed__img" src="${firma.png}" alt="Firma di ${esc(firma.nome)}">
 <dl class="pv-audit">${rows}</dl></section></main></body></html>`;
@@ -291,7 +294,7 @@ export default {
         return reply(await payload(doc, firma), 200, h);
       }
 
-      // POST /api/docs/<slug>/firma  { nome, ruolo, fatture, consenso, hash, png, modo }
+      // POST /api/docs/<slug>/firma  { nome, ruolo, consenso, hash, png, modo }
       if (parts[3] === 'firma' && request.method === 'POST') {
         const gia = await loadFirma(env, slug);
         if (gia) return reply({ error: 'gia_firmato', firma: firmaPubblica(gia) }, 409, h);
@@ -304,16 +307,14 @@ export default {
         const ruolo = testo(body.ruolo, 2, 80);
         if (!nome) return reply({ error: 'bad_value', field: 'nome' }, 400, h);
         if (!ruolo) return reply({ error: 'bad_value', field: 'ruolo' }, 400, h);
-        let fatture = null;
-        if (Array.isArray(doc.fatture) && doc.fatture.length) {
-          fatture = doc.fatture.includes(body.fatture) ? body.fatture : null;
-          if (!fatture) return reply({ error: 'bad_value', field: 'fatture' }, 400, h);
+        if (Array.isArray(doc.firmatari) && doc.firmatari.length && !doc.firmatari.includes(nome)) {
+          return reply({ error: 'bad_value', field: 'nome' }, 400, h);
         }
         if (!pngOk(body.png)) return reply({ error: 'bad_value', field: 'png' }, 400, h);
         const modo = body.modo === 'scritta' ? 'scritta' : 'disegnata';
 
         let firma = {
-          nome, ruolo, fatture, modo, hash,
+          nome, ruolo, modo, hash,
           at: new Date().toISOString(),
           ip: request.headers.get('CF-Connecting-IP') || null,
           ua: (request.headers.get('User-Agent') || '').slice(0, 300),

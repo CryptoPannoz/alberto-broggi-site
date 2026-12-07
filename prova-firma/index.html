@@ -57,7 +57,7 @@
     <div id="app" hidden>
       <article class="pv-doc wrap" id="pv-doc" tabindex="-1"></article>
 
-      <section class="pv-sign wrap" id="firma" aria-labelledby="firma-title">
+      <section class="pv-sign wrap" id="firma" aria-labelledby="firma-title" tabindex="-1">
         <div class="pv-sign__label">
           <p class="pv-n">6</p>
           <h2 id="firma-title" class="pv-sign__title">Per accettazione</h2>
@@ -68,7 +68,12 @@
           <form id="pv-form" novalidate hidden>
             <p class="pv-sign__lead" id="pv-per"></p>
             <div class="pv-fields">
-              <div class="pv-field">
+              <fieldset class="pv-field pv-field--wide" id="pv-chi-box" hidden>
+                <legend>Chi firma</legend>
+                <div class="chips" id="pv-chi"></div>
+                <p class="pv-err" id="pv-chi-err"></p>
+              </fieldset>
+              <div class="pv-field" id="pv-nome-box">
                 <label for="pv-nome">Nome e cognome</label>
                 <input class="qin" id="pv-nome" name="nome" type="text" autocomplete="name" maxlength="80" required aria-describedby="pv-nome-err" />
                 <p class="pv-err" id="pv-nome-err"></p>
@@ -78,11 +83,6 @@
                 <input class="qin" id="pv-ruolo" name="ruolo" type="text" autocomplete="organization-title" maxlength="80" placeholder="es. legale rappresentante" required aria-describedby="pv-ruolo-err" />
                 <p class="pv-err" id="pv-ruolo-err"></p>
               </div>
-              <fieldset class="pv-field pv-field--wide" id="pv-fatture-box" hidden>
-                <legend>Le fatture sono intestate a</legend>
-                <div class="chips" id="pv-fatture"></div>
-                <p class="pv-err" id="pv-fatture-err"></p>
-              </fieldset>
             </div>
 
             <div class="pv-pad" id="pv-pad">
@@ -96,7 +96,7 @@
                 <p class="pv-pad__hint" id="pv-hint" aria-hidden="true">Firmate qui, tenendo premuto</p>
                 <span class="pv-pad__line" aria-hidden="true"></span>
               </div>
-              <p class="pv-pad__help" id="pv-pad-help">Con il mouse: tenete premuto il tasto e scrivete. Su iPad e telefono: con il dito o con la penna. Oppure «Scrivi il nome» per firmare da tastiera.</p>
+              <p class="pv-pad__help" id="pv-pad-help">Con il mouse: tenete premuto il tasto e scrivete. Su iPad e telefono: con il dito o con la penna. Oppure «Scrivi il nome»: la firma riprende il nome di chi firma.</p>
               <p class="pv-err" id="pv-pad-err"></p>
             </div>
 
@@ -128,6 +128,14 @@
           </div>
         </div>
       </section>
+    </div>
+
+    <!-- Compare mentre si legge, quando il riquadro in alto e la firma sono fuori vista -->
+    <div class="pv-bar" id="pv-bar">
+      <div class="wrap pv-bar__in">
+        <p class="pv-bar__text"><span class="mono" id="pv-bar-code"></span><span id="pv-bar-when"></span></p>
+        <a class="btn pv-bar__go" href="#firma" id="pv-bar-go">Firma per accettazione</a>
+      </div>
     </div>
 
     <dialog class="pv-dialog" id="pv-confirm" aria-labelledby="pv-confirm-title">

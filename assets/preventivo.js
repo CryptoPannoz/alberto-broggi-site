@@ -2,7 +2,8 @@
    La pagina pubblica mostra solo l'accesso. Con la password giusta il Worker
    (workers/preventivi.js) restituisce il testo del preventivo; si firma qui sotto, con il mouse,
    con il dito o scrivendo il nome. Il Worker registra la firma con l'impronta del testo e manda
-   le email (una ad Alberto, una al cliente). */
+   le email (una ad Alberto, una al cliente). Se il preventivo elenca i firmatari, si sceglie uno di loro;
+   le sezioni secondarie del testo sono a tendina (details.pv-fold) e si aprono da sole in stampa. */
 (() => {
   'use strict';
 
@@ -30,7 +31,8 @@
     gateErr: $('#gate-err'), go: $('#gate-go'), tag: $('#pv-tag'), state: $('#pv-state'), stateText: $('#pv-state-text'),
     out: $('#pv-logout'), body: $('#pv-doc'),
     form: $('#pv-form'), per: $('#pv-per'), nome: $('#pv-nome'), ruolo: $('#pv-ruolo'),
-    fattureBox: $('#pv-fatture-box'), fatture: $('#pv-fatture'),
+    nomeBox: $('#pv-nome-box'), chiBox: $('#pv-chi-box'), chi: $('#pv-chi'), sign: $('#firma'),
+    bar: $('#pv-bar'), barCode: $('#pv-bar-code'), barWhen: $('#pv-bar-when'), barGo: $('#pv-bar-go'),
     canvas: $('#pv-canvas'), hint: $('#pv-hint'), drawBtn: $('#pv-mode-draw'), typeBtn: $('#pv-mode-type'), clear: $('#pv-clear'),
     consenso: $('#pv-consenso'), consensoText: $('#pv-consenso-text'), send: $('#pv-go'), sendErr: $('#pv-send-err'),
     expired: $('#pv-expired'), done: $('#pv-done'), doneTitle: $('#pv-done-title'), doneImg: $('#pv-done-img'),
@@ -38,7 +40,7 @@
     dialog: $('#pv-confirm'), dialogText: $('#pv-confirm-text'), dialogImg: $('#pv-confirm-img')
   };
   const err = {
-    nome: $('#pv-nome-err'), ruolo: $('#pv-ruolo-err'), fatture: $('#pv-fatture-err'),
+    nome: $('#pv-nome-err'), ruolo: $('#pv-ruolo-err'), chi: $('#pv-chi-err'),
     pad: $('#pv-pad-err'), consenso: $('#pv-consenso-err')
   };
 
@@ -47,6 +49,11 @@
   const fmt = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' });
   const fmtDay = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Rome' });
   const fmtShort = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', timeZone: 'Europe/Rome' });
+  const giorno = (ymd) => new Date(`${ymd}T12:00:00`);
+  const punto = (t) => (/[.!?]$/.test(t) ? t : `${t}.`); // «a r.l.» non prende un secondo punto
+  const elenco = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} e ${a[a.length - 1]}`);
+  const firmatari = () => (data && Array.isArray(data.doc.firmatari) ? data.doc.firmatari : []);
+  const serveNome = () => (firmatari().length ? 'Scegliete prima chi firma: la firma riprende il suo nome.' : 'Scrivete prima nome e cognome: la firma li riprende.');
 
   function el(tag, attrs, ...kids) {
     const n = doc.createElement(tag);
@@ -73,6 +80,7 @@
 
   function showGate(message) {
     ui.app.hidden = true;
+    barra();
     ui.gate.hidden = false;
     ui.out.hidden = true;
     ui.state.hidden = true;
@@ -149,6 +157,7 @@
     if (data.firma) showDone(data.firma, false);
     else if (d.scaduto) showExpired();
     else showForm();
+    osserva();
     if (fromLogin) {
       window.scrollTo(0, 0);
       ui.body.focus({ preventScroll: true });
@@ -165,6 +174,7 @@
     ui.done.hidden = true;
     ui.expired.hidden = false;
     setState('error', 'Scaduto');
+    cta();
   }
 
   function showForm() {
@@ -172,26 +182,31 @@
     ui.form.hidden = false;
     ui.done.hidden = true;
     ui.expired.hidden = true;
-    setState('dirty', d.valido_fino ? `Da firmare entro il ${fmtShort.format(new Date(`${d.valido_fino}T12:00:00`))}` : 'Da firmare');
-    ui.per.textContent = d.firma_per ? `Firmate per ${d.firma_per}.` : '';
-    ui.consensoText.textContent = `Ho letto la proposta ${d.codice} ${d.rev} e la accetto${d.firma_per ? ` per conto di ${d.firma_per}` : ''}.`;
-    ui.fatture.replaceChildren();
-    const opts = Array.isArray(d.fatture) ? d.fatture : [];
-    ui.fattureBox.hidden = !opts.length;
-    opts.forEach((o, i) => {
-      ui.fatture.append(el('label', { class: 'chip' },
-        el('input', { type: 'radio', name: 'fatture', value: o, id: `pv-f-${i}` }),
-        el('span', { text: o })));
+    setState('dirty', d.valido_fino ? `Da firmare entro il ${fmtShort.format(giorno(d.valido_fino))}` : 'Da firmare');
+    const chi = firmatari();
+    ui.per.textContent = !d.firma_per ? ''
+      : chi.length > 1 ? `Basta la firma di uno tra ${elenco(chi)}, per conto di ${punto(d.firma_per)}`
+      : `Si firma per conto di ${punto(d.firma_per)}`;
+    ui.consensoText.textContent = punto(`Ho letto la proposta ${d.codice} ${d.rev} e la accetto${d.firma_per ? ` per conto di ${d.firma_per}` : ''}`);
+    // firmatari elencati nel preventivo: si sceglie chi firma, il nome non si scrive
+    ui.chi.replaceChildren();
+    ui.chiBox.hidden = !chi.length;
+    ui.nomeBox.hidden = Boolean(chi.length);
+    if (chi.length) ui.nome.value = '';
+    chi.forEach((nome, i) => {
+      ui.chi.append(el('label', { class: 'chip' },
+        el('input', { type: 'radio', name: 'chi', value: nome, id: `pv-chi-${i}` }),
+        el('span', { text: nome })));
     });
     pad.resize();
+    cta();
   }
 
   function auditRows(f) {
     const d = data.doc;
     return [
       ['Firmato da', `${f.nome}, ${f.ruolo}`],
-      ['Per', d.firma_per || '—'],
-      ['Fatture', f.fatture || '—'],
+      ['Per conto di', d.firma_per || '—'],
       ['Data e ora', `${fmt.format(new Date(f.at))}`],
       ['Documento', `${d.codice} · ${d.rev}`],
       ['Impronta del testo', `SHA-256 ${f.hash}`]
@@ -210,10 +225,79 @@
     ui.doneMail.textContent = f.mail && f.mail.io && f.mail.cliente
       ? 'La copia firmata è partita per email, a voi e ad Alberto.'
       : 'La firma è registrata. La copia per email parte a breve.';
+    cta();
     if (justSigned) ui.done.focus();
   }
 
   ui.print.addEventListener('click', () => window.print());
+
+  // in stampa (e nel PDF) le sezioni a tendina escono aperte
+  let chiuse = [];
+  window.addEventListener('beforeprint', () => {
+    chiuse = [...ui.body.querySelectorAll('details:not([open])')];
+    for (const d of chiuse) d.open = true;
+  });
+  window.addEventListener('afterprint', () => {
+    for (const d of chiuse) d.open = false;
+    chiuse = [];
+  });
+
+  /* ─── Verso la firma: tasto nel riquadro in alto e barra in fondo allo schermo ─── */
+
+  const calmo = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const vista = { passato: false, firma: false };
+  let io = null;
+
+  function vaiAllaFirma(e) {
+    e.preventDefault();
+    ui.sign.scrollIntoView({ behavior: calmo.matches ? 'auto' : 'smooth', block: 'start' });
+    ui.sign.focus({ preventScroll: true });
+  }
+  ui.barGo.addEventListener('click', vaiAllaFirma);
+
+  // la barra compare solo mentre si legge: riquadro in alto già passato, firma non ancora in vista
+  function barra() {
+    const firmando = Boolean(data) && !ui.app.hidden && !ui.form.hidden;
+    doc.documentElement.classList.toggle('pv-bar-on', firmando);
+    ui.bar.classList.toggle('is-on', firmando && vista.passato && !vista.firma);
+  }
+
+  // nel riquadro «La proposta in sintesi»: il tasto per firmare, o per vedere la firma
+  function cta() {
+    const d = data.doc;
+    const entro = d.valido_fino ? `Da firmare entro il ${fmtDay.format(giorno(d.valido_fino))}` : 'Da firmare';
+    ui.barCode.textContent = `Proposta ${d.codice} · ${d.rev}`;
+    ui.barWhen.textContent = entro;
+    const key = ui.body.querySelector('.pv-key');
+    if (key) {
+      const old = key.querySelector('.pv-key__cta');
+      if (old) old.remove();
+      const f = data.firma;
+      if (f || !d.scaduto) {
+        const go = el('a', { class: f ? 'btn btn--ghost' : 'btn', href: '#firma', text: f ? 'Vedi la firma' : 'Firma per accettazione' });
+        go.addEventListener('click', vaiAllaFirma);
+        key.append(el('p', { class: 'pv-key__cta' }, go, el('span', { text: f ? `Firmata il ${fmtDay.format(new Date(f.at))}` : entro })));
+      }
+    }
+    barra();
+  }
+
+  function osserva() {
+    if (io) io.disconnect();
+    vista.passato = false;
+    vista.firma = false;
+    if (!('IntersectionObserver' in window)) { barra(); return; }
+    const top = ui.body.querySelector('.pv-key') || ui.body.querySelector('.pv-head') || ui.body.firstElementChild;
+    io = new IntersectionObserver((entries) => {
+      for (const en of entries) {
+        if (en.target === ui.sign) vista.firma = en.isIntersecting;
+        else vista.passato = !en.isIntersecting && en.boundingClientRect.top < 0;
+      }
+      barra();
+    });
+    if (top) io.observe(top);
+    io.observe(ui.sign);
+  }
 
   /* ─── Spazio per la firma ─── */
 
@@ -334,9 +418,9 @@
       cv.style.cursor = m === 'draw' ? 'crosshair' : 'default';
       cv.setAttribute('aria-label', m === 'draw'
         ? 'Spazio per la firma: disegnate con il mouse, con il dito o con la penna'
-        : `Firma scritta: ${ui.nome.value.trim() || 'scrivete prima nome e cognome'}`);
+        : `Firma scritta: ${ui.nome.value.trim() || 'manca il nome di chi firma'}`);
       err.pad.textContent = '';
-      if (m === 'type' && !ui.nome.value.trim()) err.pad.textContent = 'Scrivete prima nome e cognome: la firma li riprende.';
+      if (m === 'type' && !ui.nome.value.trim()) err.pad.textContent = serveNome();
       redraw();
     }
 
@@ -379,7 +463,7 @@
     const d = data.doc;
     const nome = ui.nome.value.replace(/\s+/g, ' ').trim();
     const ruolo = ui.ruolo.value.replace(/\s+/g, ' ').trim();
-    const sel = ui.fatture.querySelector('input:checked');
+    const chi = firmatari();
     const bad = [];
     const mark = (input, box, msg) => {
       box.textContent = msg || '';
@@ -389,12 +473,10 @@
       }
       if (msg) bad.push(input || box);
     };
-    mark(ui.nome, err.nome, nome.length < 3 ? 'Scrivete nome e cognome.' : '');
+    if (chi.length) mark(ui.chi.querySelector('input'), err.chi, chi.includes(nome) ? '' : 'Scegliete chi firma.');
+    else mark(ui.nome, err.nome, nome.length < 3 ? 'Scrivete nome e cognome.' : '');
     mark(ui.ruolo, err.ruolo, ruolo.length < 2 ? 'Scrivete il ruolo, es. legale rappresentante.' : '');
-    if (Array.isArray(d.fatture) && d.fatture.length) {
-      mark(ui.fatture.querySelector('input'), err.fatture, sel ? '' : 'Scegliete a chi intestare le fatture.');
-    }
-    mark(null, err.pad, pad.isEmpty() ? (pad.mode() === 'scritta' ? 'Scrivete nome e cognome qui sopra: la firma li riprende.' : 'Manca la firma: disegnatela nel riquadro.') : '');
+    mark(null, err.pad, pad.isEmpty() ? (pad.mode() === 'scritta' ? serveNome() : 'Manca la firma: disegnatela nel riquadro.') : '');
     mark(ui.consenso, err.consenso, ui.consenso.checked ? '' : 'Spuntate la casella per accettare.');
     if (bad.length) {
       const first = bad[0];
@@ -402,14 +484,19 @@
       else first.focus();
       return null;
     }
-    return { nome, ruolo, fatture: sel ? sel.value : null };
+    return { nome, ruolo };
   }
 
   // l'errore di un campo sparisce appena lo si corregge
   const pulisci = (input, box) => () => { box.textContent = ''; if (input) input.removeAttribute('aria-invalid'); };
   ui.nome.addEventListener('input', pulisci(ui.nome, err.nome));
   ui.ruolo.addEventListener('input', pulisci(ui.ruolo, err.ruolo));
-  ui.fatture.addEventListener('change', pulisci(null, err.fatture));
+  ui.chi.addEventListener('change', (e) => {
+    ui.nome.value = e.target.value; // la firma scritta riprende il nome scelto
+    ui.chi.querySelectorAll('input').forEach((i) => i.removeAttribute('aria-invalid'));
+    err.chi.textContent = '';
+    ui.nome.dispatchEvent(new Event('input'));
+  });
   ui.consenso.addEventListener('change', pulisci(ui.consenso, err.consenso));
 
   ui.form.addEventListener('submit', (e) => {
@@ -419,8 +506,7 @@
     if (!v) return;
     const d = data.doc;
     const png = pad.png();
-    const frase = `Firmate ${d.codice} ${d.rev} come ${v.nome}, ${v.ruolo}${d.firma_per ? `, per ${d.firma_per}` : ''}${v.fatture ? `. Fatture: ${v.fatture}` : ''}`;
-    ui.dialogText.textContent = frase.endsWith('.') ? frase : `${frase}.`;
+    ui.dialogText.textContent = punto(`Firmate ${d.codice} ${d.rev} come ${v.nome}, ${v.ruolo}${d.firma_per ? `, per conto di ${d.firma_per}` : ''}`);
     ui.dialogImg.src = png;
     ui.dialog.returnValue = '';
     ui.dialog.onclose = () => { if (ui.dialog.returnValue === 'si') send(v, png); };
