@@ -1,0 +1,9 @@
+{
+  "name": "bebroggi-workers",
+  "private": true,
+  "description": "Dipendenze dei Worker di bebroggi.it (il PDF della copia firmata dei preventivi)",
+  "type": "module",
+  "dependencies": {
+    "@cloudflare/puppeteer": "^2.0.1"
+  }
+}

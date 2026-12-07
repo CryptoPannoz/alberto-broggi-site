@@ -11,6 +11,10 @@
 //   firma:<slug>      la firma: { nome, ruolo, modo, at, hash, ip, ua, png, mail: { io, cliente } }
 //   fail:<slug>:<ip>  tentativi di password sbagliati nell'ultima ora
 // Segreti (wrangler secret put, mai nei file): SESSION_KEY, MAIL_URL, MAIL_KEY, PASS_<SLUG> (es. PASS_NOU002).
+// BROWSER (Browser Run di Cloudflare): stampa in PDF la copia firmata da allegare alle email; se non riesce,
+// si allega la copia in HTML, così le email partono comunque.
+
+import puppeteer from '@cloudflare/puppeteer';
 
 const ORIGINS = new Set(['https://bebroggi.it', 'https://www.bebroggi.it']);
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1):\d{2,5}$/; // anteprima in locale
@@ -129,7 +133,7 @@ function righe(doc, firma, slug, conIp) {
   return r;
 }
 
-function corpoEmail(doc, firma, slug, apertura, conIp) {
+function corpoEmail(doc, firma, slug, apertura, conIp, nota) {
   const td = 'padding:7px 12px 7px 0;border-bottom:1px solid #dde0e5;vertical-align:top;font:14px/1.45 Arial,sans-serif;';
   const rows = righe(doc, firma, slug, conIp)
     .map(([k, v]) => `<tr><td style="${td}color:#5d6470;white-space:nowrap">${esc(k)}</td><td style="${td}color:#0e1a2b;word-break:break-all">${esc(v)}</td></tr>`)
@@ -142,7 +146,7 @@ ${apertura}
 <table role="presentation" cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;margin:18px 0;border-top:2px solid #0e1a2b">${rows}</table>
 <p style="margin:0 0 6px;font:600 12px Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#5d6470">La firma</p>
 <p style="margin:0 0 18px;padding:10px;border:1px solid #dde0e5;display:inline-block"><img src="cid:firma" alt="Firma di ${esc(firma.nome)}" width="300" style="display:block;width:300px;height:auto"></p>
-<p style="margin:0;color:#5d6470;font-size:13px">In allegato la copia del documento firmato: si apre con il browser e si può stampare o salvare in PDF. Firma elettronica semplice (Regolamento UE 910/2014, art. 3; CAD, art. 20).</p>
+<p style="margin:0;color:#5d6470;font-size:13px">${esc(nota)} Firma elettronica semplice (Regolamento UE 910/2014, art. 3; CAD, art. 20).</p>
 </div></body></html>`;
 }
 
@@ -155,12 +159,40 @@ function copiaFirmata(doc, firma, slug) {
     .join('');
   return `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(doc.codice)} ${esc(doc.rev)} — firmato</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400..700&display=swap">
 <link rel="stylesheet" href="${SITE}/assets/site.css"><link rel="stylesheet" href="${SITE}/assets/preventivo.css">
 <style>body{font-family:"Google Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#0e1a2b;margin:0}.wrap{max-width:1000px;margin:0 auto;padding:24px}</style>
 </head><body class="pv-copia"><main class="wrap"><article class="pv-doc">${aperto(doc.html)}</article>
 <section class="pv-signed"><p class="mono">Firmato per accettazione</p>
 <img class="pv-signed__img" src="${firma.png}" alt="Firma di ${esc(firma.nome)}">
 <dl class="pv-audit">${rows}</dl></section></main></body></html>`;
+}
+
+// La copia firmata stampata in PDF dal browser di Cloudflare, con lo stesso foglio di stile della pagina
+// (regole di stampa comprese). null se il browser non è disponibile o qualcosa non va.
+async function pdfDellaCopia(env, html, doc) {
+  if (!env.BROWSER) return null;
+  let browser = null;
+  try {
+    browser = await puppeteer.launch(env.BROWSER);
+    const page = await browser.newPage();
+    await page.setContent(html, { waitUntil: 'networkidle0', timeout: 20_000 });
+    await page.evaluate(() => document.fonts.ready);
+    const pdf = await page.pdf({
+      format: 'A4',
+      printBackground: true,
+      margin: { top: '16mm', right: '16mm', bottom: '18mm', left: '16mm' },
+      displayHeaderFooter: true,
+      headerTemplate: '<span></span>',
+      footerTemplate: `<div style="width:100%;margin:0 16mm;display:flex;justify-content:space-between;font:8px Arial,sans-serif;color:#5d6470"><span>${esc(doc.codice)} · ${esc(doc.rev)} · copia firmata</span><span>pagina <span class="pageNumber"></span> di <span class="totalPages"></span></span></div>`
+    });
+    return pdf && pdf.length > 1000 ? new Uint8Array(pdf) : null;
+  } catch (e) {
+    console.log('PDF della copia non riuscito:', String(e).slice(0, 200));
+    return null;
+  } finally {
+    if (browser) await browser.close().catch(() => {});
+  }
 }
 
 async function relay(env, message) {
@@ -185,30 +217,40 @@ async function inviaEmail(env, slug, doc, firma) {
   firma.mail = firma.mail || {};
   if (firma.mail.io && firma.mail.cliente) return firma;
   const png = firma.png.slice(firma.png.indexOf(',') + 1);
-  const nomeFile = `${doc.codice}-${doc.rev}-firmato.html`.toLowerCase().replace(/[^a-z0-9.-]+/g, '-');
-  const allegato = { name: nomeFile, type: 'text/html', b64: b64(enc.encode(copiaFirmata(doc, firma, slug))) };
+  const nomeFile = `${doc.codice}-${doc.rev}-firmato`.toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+  const copia = copiaFirmata(doc, firma, slug);
+  const pdf = await pdfDellaCopia(env, copia, doc);
+  const allegato = pdf
+    ? { name: `${nomeFile}.pdf`, type: 'application/pdf', b64: b64(pdf) }
+    : { name: `${nomeFile}.html`, type: 'text/html', b64: b64(enc.encode(copia)) };
+  const nota = pdf
+    ? 'In allegato la copia del documento firmato, in PDF.'
+    : 'In allegato la copia del documento firmato: si apre con il browser e si può stampare o salvare in PDF.';
   const base = { inline: { firma: png }, attachments: [allegato] };
+  firma.mail.allegato = pdf ? 'pdf' : 'html';
 
+  const invii = [];
   if (!firma.mail.io) {
-    firma.mail.io = await relay(env, {
+    invii.push(relay(env, {
       ...base,
       perMe: true,
       subject: `Firmato: ${doc.codice} ${doc.rev} — ${firma.nome}`,
       text: `${firma.nome} (${firma.ruolo}) ha firmato ${doc.codice} ${doc.rev} il ${quando(firma.at)}.`,
-      html: corpoEmail(doc, firma, slug, `<p style="margin:0">${esc(firma.nome)} ha firmato il preventivo. Qui sotto i dati della firma, con indirizzo IP e browser.</p>`, true)
-    });
+      html: corpoEmail(doc, firma, slug, `<p style="margin:0">${esc(firma.nome)} ha firmato il preventivo. Qui sotto i dati della firma, con indirizzo IP e browser.</p>`, true, nota)
+    }).then((ok) => { firma.mail.io = ok; }));
   }
   // cliente.perMe: preventivo di prova, la copia «del cliente» torna al proprietario del relè
   const cliente = doc.email?.cliente;
   if (!firma.mail.cliente && (cliente?.perMe || cliente?.to?.length)) {
-    firma.mail.cliente = await relay(env, {
+    invii.push(relay(env, {
       ...base,
       ...(cliente.perMe ? { perMe: true } : { to: cliente.to, cc: cliente.cc || [] }),
       subject: `${doc.codice} ${doc.rev} firmato — la vostra copia`,
       text: `Grazie: il preventivo ${doc.codice} ${doc.rev} è firmato. In allegato la copia.`,
-      html: corpoEmail(doc, firma, slug, `<p style="margin:0">Grazie, il preventivo è firmato. Qui sotto i dati della firma; in allegato la vostra copia del documento.<br>Alberto</p>`, false)
-    });
+      html: corpoEmail(doc, firma, slug, `<p style="margin:0">Grazie, il preventivo è firmato. Qui sotto i dati della firma; in allegato la vostra copia del documento.<br>Alberto</p>`, false, nota)
+    }).then((ok) => { firma.mail.cliente = ok; }));
   }
+  await Promise.all(invii);
   firma.mail.tentativi = (firma.mail.tentativi || 0) + 1;
   firma.mail.ultimo = new Date().toISOString();
   await env.P.put(`firma:${slug}`, JSON.stringify(firma));
