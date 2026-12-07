@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Preventivo di prova · Area riservata — Alberto Broggi</title>
+  <meta name="description" content="Area riservata: preventivo da leggere e firmare." />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://bebroggi-preventivi.bebroggi.workers.dev" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,wght@0,400..700;1,400..700&amp;family=Caveat:wght@500&amp;display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/site.css" />
+  <link rel="stylesheet" href="/assets/questionario.css" />
+  <link rel="stylesheet" href="/assets/preventivo.css" />
+  <script src="/assets/preventivo.js" defer></script>
+</head>
+<!-- Il testo del preventivo non sta in questa pagina: arriva dal Worker solo con la password. -->
+<body class="q-page pv-page" data-doc="prova">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="f-a" viewBox="0 0 30 20"><path d="M0 0H15V20H0Z" fill="#fff"/><path d="M15 0H30L22 10L30 20H15Z" fill="#1446a0"/><path d="M15 .4H.4V19.6H15" fill="none" stroke="#0e1a2b" stroke-width=".8"/></symbol>
+    <symbol id="f-b" viewBox="0 0 30 20"><path d="M0 0H30L22 10L30 20H0Z" fill="#d7262e"/></symbol>
+    <symbol id="f-n" viewBox="0 0 30 20"><rect width="30" height="20" fill="#fff"/><path d="M0 0H7.5V5H0ZM15 0H22.5V5H15ZM7.5 5H15V10H7.5ZM22.5 5H30V10H22.5ZM0 10H7.5V15H0ZM15 10H22.5V15H15ZM7.5 15H15V20H7.5ZM22.5 15H30V20H22.5Z" fill="#1446a0"/><rect x=".4" y=".4" width="29.2" height="19.2" fill="none" stroke="#0e1a2b" stroke-width=".8"/></symbol>
+    <symbol id="f-o" viewBox="0 0 30 20"><path d="M0 0H30V20Z" fill="#d7262e"/><path d="M0 0V20H30Z" fill="#f6c519"/></symbol>
+    <symbol id="f-u" viewBox="0 0 30 20"><rect width="30" height="20" fill="#fff"/><path d="M0 0H15V10H0ZM15 10H30V20H15Z" fill="#d7262e"/><rect x=".4" y=".4" width="29.2" height="19.2" fill="none" stroke="#0e1a2b" stroke-width=".8"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">Vai al contenuto</a>
+
+  <header class="masthead">
+    <div class="wrap">
+      <a class="brand" href="/" aria-label="Alberto Broggi, home"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-a"/></svg><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-b"/></svg><span>Alberto Broggi</span></a>
+      <span class="q-tag mono" id="pv-tag">Area riservata · Preventivo</span>
+      <p class="q-status mono" id="pv-state" role="status" hidden><i aria-hidden="true"></i><span id="pv-state-text"></span></p>
+      <button class="btn btn--small btn--ghost" type="button" id="pv-logout" hidden>Esci</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="gate wrap" id="gate" aria-labelledby="gate-title">
+      <div class="gate__grid">
+        <div>
+          <div class="gate__hoist" aria-hidden="true">
+            <svg class="flag" viewBox="0 0 30 20" style="--k:0"><use href="#f-n"/></svg>
+            <svg class="flag" viewBox="0 0 30 20" style="--k:1"><use href="#f-o"/></svg>
+            <svg class="flag" viewBox="0 0 30 20" style="--k:2"><use href="#f-u"/></svg>
+          </div>
+          <p class="gate__say">N·O·U nel codice dei segnali</p>
+        </div>
+        <div>
+          <p class="gate__kicker mono">Area riservata</p>
+          <h1 id="gate-title">Preventivo</h1>
+          <p class="gate__text">La proposta di collaborazione da leggere e, se va bene, da firmare qui, con il mouse o con il dito. Dopo la firma arriva una copia per email.</p>
+          <form class="gate__form" id="gate-form" novalidate>
+            <input type="text" name="username" value="Preventivo" autocomplete="username" hidden />
+            <label class="gate__label" for="gate-pw">Password</label>
+            <div class="pw">
+              <input class="qin" id="gate-pw" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" aria-describedby="gate-err" required />
+              <button class="pw__eye" type="button" id="gate-eye" aria-controls="gate-pw" aria-pressed="false">Mostra</button>
+            </div>
+            <p class="gate__err" id="gate-err" role="alert"></p>
+            <button class="btn gate__go" type="submit" id="gate-go">Apri il preventivo <span class="arr arr--right" aria-hidden="true">→</span></button>
+          </form>
+          <p class="gate__help">Non avete la password? Chiedetela ad Alberto: ve l'ha mandata per email.</p>
+          <noscript><p class="gate__err">Per leggere e firmare il preventivo serve JavaScript attivo nel browser.</p></noscript>
+        </div>
+      </div>
+    </section>
+
+    <div id="app" hidden>
+      <article class="pv-doc wrap" id="pv-doc" tabindex="-1"></article>
+
+      <section class="pv-sign wrap" id="firma" aria-labelledby="firma-title">
+        <div class="pv-sign__label">
+          <p class="mono">Firma</p>
+          <h2 id="firma-title" class="pv-sign__title">Per accettazione</h2>
+        </div>
+
+        <div class="pv-sign__body">
+          <!-- Da firmare -->
+          <form id="pv-form" novalidate hidden>
+            <p class="pv-sign__lead" id="pv-per"></p>
+            <div class="pv-fields">
+              <div class="pv-field">
+                <label for="pv-nome">Nome e cognome</label>
+                <input class="qin" id="pv-nome" name="nome" type="text" autocomplete="name" maxlength="80" required aria-describedby="pv-nome-err" />
+                <p class="pv-err" id="pv-nome-err"></p>
+              </div>
+              <div class="pv-field">
+                <label for="pv-ruolo">Ruolo</label>
+                <input class="qin" id="pv-ruolo" name="ruolo" type="text" autocomplete="organization-title" maxlength="80" placeholder="es. legale rappresentante" required aria-describedby="pv-ruolo-err" />
+                <p class="pv-err" id="pv-ruolo-err"></p>
+              </div>
+              <fieldset class="pv-field pv-field--wide" id="pv-fatture-box" hidden>
+                <legend>Le fatture sono intestate a</legend>
+                <div class="chips" id="pv-fatture"></div>
+                <p class="pv-err" id="pv-fatture-err"></p>
+              </fieldset>
+            </div>
+
+            <div class="pv-pad" id="pv-pad">
+              <div class="pv-pad__bar" role="group" aria-label="Come firmare">
+                <button type="button" class="pv-tab" id="pv-mode-draw" aria-pressed="true">Disegna</button>
+                <button type="button" class="pv-tab" id="pv-mode-type" aria-pressed="false">Scrivi il nome</button>
+                <button type="button" class="btn btn--small btn--ghost pv-pad__clear" id="pv-clear">Cancella</button>
+              </div>
+              <div class="pv-pad__box">
+                <canvas id="pv-canvas" role="img" aria-label="Spazio per la firma: disegnate con il mouse, con il dito o con la penna"></canvas>
+                <p class="pv-pad__hint" id="pv-hint" aria-hidden="true">Firmate qui, tenendo premuto</p>
+                <span class="pv-pad__line" aria-hidden="true"></span>
+              </div>
+              <p class="pv-pad__help" id="pv-pad-help">Con il mouse: tenete premuto il tasto e scrivete. Su iPad e telefono: con il dito o con la penna. Oppure «Scrivi il nome» per firmare da tastiera.</p>
+              <p class="pv-err" id="pv-pad-err"></p>
+            </div>
+
+            <label class="pv-ok">
+              <input type="checkbox" id="pv-consenso" aria-describedby="pv-consenso-err" />
+              <span id="pv-consenso-text">Ho letto il preventivo e lo accetto.</span>
+            </label>
+            <p class="pv-err" id="pv-consenso-err"></p>
+
+            <div class="pv-actions">
+              <button class="btn" type="submit" id="pv-go">Firma e conferma <span class="arr arr--right" aria-hidden="true">→</span></button>
+              <p class="pv-note">Si registrano nome, ruolo, data e ora, indirizzo IP e l'impronta del testo firmato. Firma elettronica semplice (Reg. UE 910/2014, art. 3).</p>
+            </div>
+            <p class="pv-err pv-err--big" id="pv-send-err" role="alert"></p>
+          </form>
+
+          <!-- Scaduto -->
+          <div id="pv-expired" class="pv-box" hidden>
+            <p><b>Il preventivo è scaduto.</b> Scrivete ad Alberto: ne prepara uno aggiornato.</p>
+          </div>
+
+          <!-- Firmato -->
+          <div id="pv-done" class="pv-signed" hidden tabindex="-1">
+            <p class="pv-signed__ok mono"><i aria-hidden="true"></i><span id="pv-done-title">Firmato</span></p>
+            <img class="pv-signed__img" id="pv-done-img" alt="" />
+            <dl class="pv-audit" id="pv-done-audit"></dl>
+            <p class="pv-signed__mail" id="pv-done-mail"></p>
+            <button class="btn btn--ghost" type="button" id="pv-print">Stampa o salva in PDF</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <dialog class="pv-dialog" id="pv-confirm" aria-labelledby="pv-confirm-title">
+      <form method="dialog">
+        <h2 id="pv-confirm-title">Confermate la firma?</h2>
+        <p id="pv-confirm-text"></p>
+        <img class="pv-dialog__img" id="pv-confirm-img" alt="La firma che state per mandare" />
+        <p class="pv-note">Dopo la conferma la firma non si può cambiare.</p>
+        <div class="pv-dialog__actions">
+          <button class="btn btn--ghost" value="no" type="submit">Torna indietro</button>
+          <button class="btn" value="si" type="submit" id="pv-confirm-yes">Sì, firmo</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+
+  <footer class="q-foot">
+    <div class="wrap mono">
+      <span>Alberto Broggi · Trieste</span>
+      <a href="/">bebroggi.it</a>
+    </div>
+  </footer>
+</body>
+</html>

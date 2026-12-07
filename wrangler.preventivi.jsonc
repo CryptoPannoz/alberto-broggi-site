@@ -1,0 +1,17 @@
+// Worker dei preventivi privati (bebroggi.it/<codice>/): workers/preventivi.js
+// Deploy:     npx wrangler@4 deploy --config wrangler.preventivi.jsonc
+// Preventivo: node tools/preventivo-kv.mjs _privato/preventivi/<slug>  (poi il comando che stampa)
+// Segreti:    SESSION_KEY, MAIL_URL, MAIL_KEY e PASS_<SLUG> con `wrangler secret put`, mai nei file.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "bebroggi-preventivi",
+  "main": "workers/preventivi.js",
+  "compatibility_date": "2026-07-30",
+  "workers_dev": true,
+  "kv_namespaces": [
+    {
+      "binding": "P",
+      "id": "3c188f8267ce4d50b23bd40bcd95d2f4"
+    }
+  ]
+}
