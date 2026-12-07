@@ -28,7 +28,7 @@
   const ui = {
     gate: $('#gate'), app: $('#app'), form: $('#gate-form'), pw: $('#gate-pw'), eye: $('#gate-eye'),
     err: $('#gate-err'), go: $('#gate-go'), status: $('#q-status'), statusText: $('#q-status-text'),
-    out: $('#q-logout'), head: doc.querySelector('.masthead')
+    out: $('#q-logout')
   };
 
   let token = store.get(K.token);
@@ -43,7 +43,7 @@
   const questions = []; // { q, sec, node, keys }
   // Il questionario va a passi: introduzione, una sezione per schermata, invio.
   // Ogni passo ha il suo indirizzo (#sez-b), così il tasto Indietro del browser funziona.
-  let steps = []; // { id, node, flag, title, n }
+  let steps = []; // { id, node, title, n }
   let cur = -1;
 
   const fmt = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' });
@@ -60,18 +60,6 @@
     }
     for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) n.append(c);
     return n;
-  }
-
-  function flag(letter, cls = 'flag') {
-    const NS = 'http://www.w3.org/2000/svg';
-    const s = doc.createElementNS(NS, 'svg');
-    s.setAttribute('class', cls);
-    s.setAttribute('viewBox', '0 0 30 20');
-    s.setAttribute('aria-hidden', 'true');
-    const u = doc.createElementNS(NS, 'use');
-    u.setAttribute('href', `#f-${letter}`);
-    s.append(u);
-    return s;
   }
 
   async function api(path, opts = {}) {
@@ -91,7 +79,6 @@
     ui.out.hidden = true;
     ui.status.hidden = true;
     doc.documentElement.classList.remove('q-on');
-    ui.head.style.setProperty('--p', 0);
     setGateError(message || '');
   }
 
@@ -237,8 +224,8 @@
     doc.title = `${form.title} · ${form.client} — Alberto Broggi`;
     steps = [
       { id: 'inizio', title: 'introduzione' },
-      ...form.sections.map((s, i) => ({ id: `sez-${s.id}`, sec: s.id, flag: s.flag, title: s.title, n: i + 1 })),
-      { id: 'fine', flag: 'i', title: 'invio' }
+      ...form.sections.map((s, i) => ({ id: `sez-${s.id}`, sec: s.id, title: s.title, n: i + 1 })),
+      { id: 'fine', title: 'invio' }
     ];
 
     // passo 0: intestazione e presentazione
@@ -247,25 +234,23 @@
     who.addEventListener('change', () => store.set(K.by, who.value.trim()));
 
     steps[0].node = el('section', { class: 'q-head q-step wrap', id: 'inizio', 'aria-labelledby': 'q-title' },
-      el('div', { class: 'q-head__grid' },
-        el('p', { class: 'q-kicker mono', text: 'Area riservata' }),
-        el('div', {},
-          el('h1', { class: 'q-title', id: 'q-title', tabindex: '-1', 'data-step-title': true }, `${form.title}: `, el('em', { text: form.subject.toLowerCase() })),
-          el('dl', { class: 'q-card' },
-            row('Cliente', form.client),
-            row('Preparato da', form.preparedBy),
-            row('Data', form.date),
-            row('Tempo', `circa ${form.minutes} minuti, anche in più volte`)
-          ),
-          el('div', { class: 'q-intro' }, form.intro.map((p) => el('p', { text: p }))),
-          el('div', { class: 'q-who' },
-            el('label', { for: 'q-who', text: 'Chi sta compilando?' }),
-            who,
-            el('p', { id: 'q-who-help', text: 'Nome e ruolo. Resta accanto a ogni salvataggio nel registro delle modifiche, così sappiamo chi ha scritto cosa.' })
-          ),
-          el('div', { class: 'q-nav q-nav--start' }, el('a', { class: 'btn q-nav__next', id: 'q-begin', href: `#${steps[1].id}` }))
-        )
-      )
+      el('h1', { class: 'q-title', id: 'q-title', tabindex: '-1', 'data-step-title': true, text: form.title }),
+      el('p', { class: 'q-lead', text: form.subject }),
+      el('dl', { class: 'q-card' },
+        row('Cliente', form.client),
+        row('Preparato da', form.preparedBy),
+        row('Data', form.date),
+        row('Contenuto', `${countQuestions()} domande in ${form.sections.length} sezioni, circa ${form.minutes} minuti; si può compilare in più volte`)
+      ),
+      el('ol', { class: 'q-toc', 'aria-label': 'Sezioni' },
+        form.sections.map((s, i) => el('li', {}, el('span', { class: 'q-toc__n', text: `${i + 1}` }), el('span', { text: s.title })))),
+      el('div', { class: 'q-intro' }, form.intro.map((p) => el('p', { text: p }))),
+      el('div', { class: 'q-who' },
+        el('label', { for: 'q-who', text: 'Chi sta compilando?' }),
+        who,
+        el('p', { id: 'q-who-help', text: 'Nome e ruolo. Resta accanto a ogni salvataggio nel registro delle modifiche, così sappiamo chi ha scritto cosa.' })
+      ),
+      el('div', { class: 'q-nav q-nav--start' }, el('a', { class: 'btn q-nav__next', id: 'q-begin', href: `#${steps[1].id}` }))
     );
     ui.app.append(steps[0].node);
 
@@ -277,7 +262,9 @@
     ui.app.append(steps[steps.length - 1].node, progressBar());
   }
 
-  // in fondo a ogni sezione: indietro, e avanti con la bandiera della sezione dopo
+  const countQuestions = () => form.sections.reduce((n, s) => n + s.questions.length, 0);
+
+  // in fondo a ogni sezione: indietro, e avanti con il titolo della sezione dopo
   function stepNav(i) {
     const prev = steps[i - 1];
     const next = steps[i + 1];
@@ -285,12 +272,12 @@
       el('a', { class: 'btn btn--ghost', href: `#${prev.id}`, 'aria-label': `Indietro: ${prev.title}` },
         el('span', { class: 'arr arr--left', 'aria-hidden': 'true', text: '←' }), 'Indietro'),
       el('a', { class: 'btn q-nav__next', href: `#${next.id}`, 'aria-label': next.n ? `Avanti: sezione ${next.n}, ${next.title}` : 'Avanti: invio del questionario' },
-        el('span', { text: 'Avanti' }), flag(next.flag), el('span', { class: 'q-nav__to', text: next.n ? next.title : 'Invio' }),
+        el('span', { text: 'Avanti' }), el('span', { class: 'q-nav__to', text: next.n ? `${next.n}. ${next.title}` : 'Invio' }),
         el('span', { class: 'arr arr--right', 'aria-hidden': 'true', text: '→' }))
     );
   }
 
-  // la barra fissa in basso: una tacca per sezione che si riempie con le risposte
+  // la barra fissa in basso: una tacca numerata per sezione che si riempie con le risposte
   const sizer = 'ResizeObserver' in window
     ? new ResizeObserver(([e]) => doc.documentElement.style.setProperty('--bar', `${Math.ceil(e.target.getBoundingClientRect().height)}px`))
     : null;
@@ -301,7 +288,8 @@
         el('p', { class: 'q-bar__pct mono' }, el('b', { id: 'q-pct', text: '0%' }), ' completato', el('span', { class: 'q-bar__where', id: 'q-where' })),
         el('a', { class: 'q-bar__step', 'data-go': 'prev' }, el('span', { 'aria-hidden': 'true', text: '←' })),
         el('ol', { class: 'q-bar__track' }, steps.slice(1).map((s) => el('li', {},
-          el('a', { class: 'q-seg', href: `#${s.id}`, 'data-step': s.id, 'data-sec': s.sec || null }, flag(s.flag), el('span', { class: 'q-seg__bar', 'aria-hidden': 'true' }))))),
+          el('a', { class: 'q-seg', href: `#${s.id}`, 'data-step': s.id, 'data-sec': s.sec || null },
+            el('span', { class: 'q-seg__n', 'aria-hidden': 'true', text: s.n ? `${s.n}` : 'Invio' }), el('span', { class: 'q-seg__bar', 'aria-hidden': 'true' }))))),
         el('a', { class: 'q-bar__step', 'data-go': 'next' }, el('span', { 'aria-hidden': 'true', text: '→' }))
       )
     );
@@ -315,20 +303,22 @@
 
   function section(s, i) {
     const list = el('div', {});
-    s.questions.forEach((q, k) => list.append(question(q, s, k + 1)));
+    s.questions.forEach((q, k) => list.append(question(q, s, `${i}.${k + 1}`)));
     return el('section', { class: 'qs q-step wrap', id: `sez-${s.id}`, 'aria-labelledby': `sez-${s.id}-t` },
-      el('div', { class: 'qs__label' },
-        flag(s.flag),
+      el('div', { class: 'qs__head' },
+        el('span', { class: 'qs__n', 'aria-hidden': 'true', text: `${i}` }),
         el('h2', { class: 'qs__title', id: `sez-${s.id}-t`, tabindex: '-1', 'data-step-title': true, text: s.title }),
-        el('p', { class: 'qs__count mono', 'data-count': s.id })
+        el('p', { class: 'qs__count', 'data-count': s.id })
       ),
-      el('div', {}, s.lead ? el('p', { class: 'qs__lead', text: s.lead }) : null, list, stepNav(i))
+      s.lead ? el('p', { class: 'qs__lead', text: s.lead }) : null,
+      list,
+      stepNav(i)
     );
   }
 
   function question(q, s, n) {
     const id = `q-${q.id}`;
-    const num = el('span', { class: 'qq__n mono', 'aria-hidden': 'true', text: `${s.flag.toUpperCase()}${n}` });
+    const num = el('span', { class: 'qq__n', 'aria-hidden': 'true', text: n });
     const hintId = q.hint ? `${id}-hint` : null;
     const hint = q.hint ? el('p', { class: 'qq__hint', id: hintId, text: q.hint }) : null;
     const node = el('div', { class: 'qq', id: `d-${q.id}` });
@@ -392,19 +382,19 @@
 
     // riepilogo: quante risposte per sezione, con il link per tornarci
     const recap = el('ol', { class: 'q-recap', 'aria-label': 'Risposte per sezione' },
-      form.sections.map((s) => el('li', {},
-        el('a', { href: `#sez-${s.id}` }, flag(s.flag), el('span', { text: s.title }), el('small', { class: 'mono', 'data-count': s.id, 'data-fmt': 'short' })))));
+      form.sections.map((s, i) => el('li', {},
+        el('a', { href: `#sez-${s.id}` }, el('span', { class: 'q-recap__n', text: `${i + 1}` }), el('span', { text: s.title }), el('small', { 'data-count': s.id, 'data-fmt': 'short' })))));
 
     return el('section', { class: 'q-end q-step wrap', id: 'fine', 'aria-labelledby': 'q-end-t' },
-      el('div', { class: 'qs__label' }, flag('i')),
-      el('div', {},
-        el('h2', { id: 'q-end-t', tabindex: '-1', 'data-step-title': true, text: 'Quando avete finito' }),
-        recap,
-        el('p', { class: 'q-end__lead', text: 'Premete «Ho finito»: le risposte restano modificabili e ogni cambiamento successivo resta nel registro. Ci sentiamo per lo studio preliminare.' }),
-        done,
-        el('div', { class: 'q-actions' }, finish, print, out),
-        log
-      )
+      el('div', { class: 'qs__head' },
+        el('h2', { class: 'qs__title', id: 'q-end-t', tabindex: '-1', 'data-step-title': true, text: 'Invio' })
+      ),
+      el('p', { class: 'qs__lead', text: 'Le risposte date, sezione per sezione. Toccate una sezione per tornarci.' }),
+      recap,
+      el('p', { class: 'q-end__lead', text: 'Quando avete finito, premete «Ho finito». Le risposte restano modificabili e ogni cambiamento successivo resta nel registro. Poi ci sentiamo per lo studio preliminare.' }),
+      done,
+      el('div', { class: 'q-actions' }, finish, print, out),
+      log
     );
   }
 
@@ -575,7 +565,7 @@
     for (const c of ui.app.querySelectorAll('[data-count]')) {
       const s = bySec[c.dataset.count];
       if (!s) continue;
-      c.textContent = c.dataset.fmt === 'short' ? `${s.done}/${s.n}` : `${s.done} di ${s.n} con risposta`;
+      c.textContent = c.dataset.fmt === 'short' ? `${s.done} di ${s.n}` : `${s.done} di ${s.n} con risposta`;
       c.toggleAttribute('data-full', s.done === s.n);
       if (c.dataset.fmt === 'short') c.parentElement.toggleAttribute('data-full', s.done === s.n);
     }
@@ -594,7 +584,6 @@
     const pct = total ? Math.round((done / total) * 100) : 0;
     const pctNode = $('#q-pct');
     if (pctNode) pctNode.textContent = `${pct}%`;
-    ui.head.style.setProperty('--p', total ? (done / total).toFixed(3) : 0);
 
     // il bottone della presentazione porta alla prima sezione ancora da completare
     const begin = $('#q-begin');
@@ -606,7 +595,7 @@
       begin.setAttribute('aria-label', to.n ? `${verb}: sezione ${to.n}, ${to.title}` : verb);
       begin.textContent = '';
       begin.append(el('span', { text: verb }));
-      if (to.n) begin.append(flag(to.flag), el('span', { class: 'q-nav__to', text: to.title }));
+      if (to.n) begin.append(el('span', { class: 'q-nav__to', text: `${to.n}. ${to.title}` }));
       begin.append(el('span', { class: 'arr arr--right', 'aria-hidden': 'true', text: '→' }));
     }
 

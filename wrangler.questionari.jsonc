@@ -1,13 +1,15 @@
 // Worker dei questionari privati (bebroggi.it/<cliente>/): workers/questionari.js
 // Deploy:   npx wrangler@4 deploy --config wrangler.questionari.jsonc
 // Domande:  npx wrangler@4 kv key put form:<slug> --path <file fuori da git> --binding Q --remote --config wrangler.questionari.jsonc
-// Segreti:  SESSION_KEY e PASS_<SLUG> con `wrangler secret put`, mai nei file.
+// Segreti:  SESSION_KEY, MAIL_URL, MAIL_KEY e PASS_<SLUG> con `wrangler secret put`, mai nei file.
+// Avvisi:   il cron ogni 10 minuti manda ad Alberto un'email quando un cliente ha compilato (vedi workers/questionari.js).
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "bebroggi-questionari",
   "main": "workers/questionari.js",
   "compatibility_date": "2026-07-30",
   "workers_dev": true,
+  "triggers": { "crons": ["*/10 * * * *"] },
   "kv_namespaces": [
     {
       "binding": "Q",
