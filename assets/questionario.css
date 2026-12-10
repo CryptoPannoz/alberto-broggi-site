@@ -127,6 +127,50 @@ textarea.qin { display: block; min-height: 6.5rem; resize: vertical; overflow: h
 .qgrid__in span { flex: none; padding-right: 10px; color: var(--grey); font-size: .85rem; }
 @media (max-width: 480px) { .qgrid__row { grid-template-columns: minmax(0, 1fr) 8.6rem; } }
 
+/* ─── Bozze dell'AI: in blu finché il cliente non cambia la risposta (dal 10/12/2026) ─── */
+.q-page { --ai: #1559d6; --ai-wash: #f1f6fe; }
+.q-ainote { max-width: 40rem; margin-top: 22px; padding: 14px 18px; border-left: 3px solid var(--ai); background: var(--ai-wash); }
+.q-ainote p { margin: 0; color: var(--ink2); line-height: 1.55; }
+.q-ainote .q-ainote__t { margin-bottom: 4px; color: var(--ai); font-weight: 500; }
+.qq__ai { display: none; flex: none; align-self: center; margin-left: auto; padding: 2px 7px; border: 1px solid var(--ai); color: var(--ai); font-size: var(--fs-xs); font-weight: 500; letter-spacing: .07em; line-height: 1.4; text-transform: uppercase; white-space: nowrap; }
+.qq[data-ai] .qq__ai { display: inline-block; }
+.qq[data-ai] legend.qq__head { width: 100%; }
+.qin[data-ai], .qgrid__in input[data-ai] { color: var(--ai); }
+.qin[data-ai] { border-color: var(--ai); background: var(--ai-wash); }
+.qgrid__in:has(input[data-ai]) { border-color: var(--ai); background: var(--ai-wash); }
+.chips[data-ai] .chip input:checked + span { border-color: var(--ai); background: var(--ai); }
+.qq__print[data-ai] { color: var(--ai); }
+
+/* ─── Preventivo dentro il questionario: stesso aspetto dei preventivi (preventivo.css) ─── */
+.q-offer { margin-top: 20px; }
+.q-key { padding: clamp(22px, 4vw, 32px); border-top: 4px solid var(--yellow); background: var(--ink); color: var(--paper); }
+.q-key__t { margin: 0 0 18px; color: var(--yellow); font-size: var(--fs-xs); font-weight: 500; letter-spacing: .09em; text-transform: uppercase; }
+.q-key__k { margin: 0; color: rgba(255, 255, 255, .74); font-size: .95rem; }
+.q-key__eur { margin: 4px 0 0; color: var(--yellow); font-size: clamp(2.6rem, 7vw, 3.6rem); font-weight: 500; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.q-key__note { margin: 10px 0 0; color: rgba(255, 255, 255, .74); font-size: .95rem; line-height: 1.5; }
+.q-key__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; margin: 22px 0 0; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, .22); }
+.q-key__grid dt { color: rgba(255, 255, 255, .74); font-size: .9rem; }
+.q-key__grid dd { margin: 4px 0 0; font-size: 1.05rem; line-height: 1.45; }
+@media (max-width: 640px) { .q-key__grid { grid-template-columns: minmax(0, 1fr); } }
+.q-ob { margin-top: 32px; }
+.q-ob__t { margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--ink); font-size: 1.15rem; font-weight: 500; line-height: 1.3; }
+.q-ob__t--reply { margin-top: 40px; margin-bottom: 0; }
+.q-ob > p { margin: 0 0 12px; color: var(--ink2); line-height: 1.6; }
+.q-goals { margin: 0; padding: 0; list-style: none; counter-reset: ob; }
+.q-goals li { position: relative; padding: 12px 0 12px var(--indent); border-bottom: 1px solid var(--hair); counter-increment: ob; }
+.q-goals li::before { content: counter(ob); position: absolute; left: 0; top: 12px; width: 1.6em; height: 1.6em; display: grid; place-items: center; background: var(--yellow); color: var(--ink); font-size: .85rem; font-weight: 600; }
+.q-goals strong { display: block; font-weight: 500; }
+.q-goals p { margin: 4px 0 0; color: var(--ink2); line-height: 1.55; }
+.q-goals .q-goals__ok { color: var(--ink); }
+.q-goals__ok b { font-weight: 500; }
+.q-ob > .q-goals + p { margin-top: 14px; }
+.q-rows { margin: 0; }
+.q-rows div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--hair); }
+.q-rows dt { padding-top: 2px; color: var(--grey); }
+.q-rows dd { margin: 0; line-height: 1.55; }
+.q-rows .q-rows__code { font-variant-numeric: tabular-nums; letter-spacing: .03em; user-select: all; }
+@media (max-width: 520px) { .q-rows div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+
 /* ─── Invio ─── */
 .q-end p { margin: 0 0 16px; color: var(--ink2); }
 .q-end .qs__lead { margin: 12px 0 16px; }
@@ -233,4 +277,11 @@ html.q-on body { padding-bottom: var(--bar, 90px); }
   .qq__print { display: block; min-height: 2.2em; padding: 6px 8px; border: 1px solid var(--hair); white-space: pre-wrap; }
   .chip input:not(:checked) + span { opacity: .4; }
   .qin, .qgrid__in { border-color: var(--hair); }
+  .q-key { padding: 14px 16px; border: 1px solid var(--ink); border-top: 4px solid var(--yellow); background: none; color: var(--ink); break-inside: avoid; }
+  .q-key__t, .q-key__eur { color: var(--ink); }
+  .q-key__k, .q-key__note, .q-key__grid dt { color: var(--grey); }
+  .q-key__grid { border-top-color: var(--hair); }
+  .q-ob { margin-top: 5mm; }
+  .q-ob__t { break-after: avoid; }
+  .q-goals li, .q-rows div { break-inside: avoid; }
 }

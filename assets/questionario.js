@@ -218,6 +218,12 @@
 
   const filled = (v) => (Array.isArray(v) ? v.length > 0 : typeof v === 'string' ? v.trim() !== '' : v !== null && v !== undefined);
 
+  // Bozze dell'AI (form.ai.values, es. dalla registrazione di una call): una risposta resta «bozza»,
+  // in blu, finché è identica alla bozza; appena il cliente la cambia diventa sua e torna nera.
+  const own = Object.prototype.hasOwnProperty;
+  const isAi = (k) => Boolean(form && form.ai && form.ai.values && own.call(form.ai.values, k)
+    && filled(values[k]) && JSON.stringify(values[k]) === JSON.stringify(form.ai.values[k]));
+
   function render() {
     questions.length = 0;
     ui.app.textContent = '';
@@ -245,6 +251,9 @@
       el('ol', { class: 'q-toc', 'aria-label': 'Sezioni' },
         form.sections.map((s, i) => el('li', {}, el('span', { class: 'q-toc__n', text: `${i + 1}` }), el('span', { text: s.title })))),
       el('div', { class: 'q-intro' }, form.intro.map((p) => el('p', { text: p }))),
+      form.ai && form.ai.text ? el('div', { class: 'q-ainote' },
+        form.ai.title ? el('p', { class: 'q-ainote__t', text: form.ai.title }) : null,
+        el('p', { text: form.ai.text })) : null,
       el('div', { class: 'q-who' },
         el('label', { for: 'q-who', text: 'Chi sta compilando?' }),
         who,
@@ -311,8 +320,36 @@
         el('p', { class: 'qs__count', 'data-count': s.id })
       ),
       s.lead ? el('p', { class: 'qs__lead', text: s.lead }) : null,
+      s.offer ? offer(s.offer) : null,
       list,
       stepNav(i)
+    );
+  }
+
+  // Sezione preventivo: testo fisso (riquadro del prezzo, obiettivi, condizioni) prima delle domande di conferma.
+  function offer(o) {
+    const m = o.summary;
+    const rows = (list) => el('dl', { class: 'q-rows' }, list.map(([k, v]) =>
+      el('div', {}, el('dt', { text: k }), el('dd', { class: /^(IBAN|BIC)$/.test(k) ? 'q-rows__code' : null, text: v }))));
+    return el('div', { class: 'q-offer' },
+      m ? el('div', { class: 'q-key' },
+        el('p', { class: 'q-key__t', text: m.title }),
+        el('p', { class: 'q-key__k', text: m.label }),
+        el('p', { class: 'q-key__eur', text: m.price }),
+        m.note ? el('p', { class: 'q-key__note', text: m.note }) : null,
+        el('dl', { class: 'q-key__grid' }, (m.items || []).map(([k, v]) => el('div', {}, el('dt', { text: k }), el('dd', { text: v }))))
+      ) : null,
+      (o.blocks || []).map((b) => el('div', { class: 'q-ob' },
+        el('h3', { class: 'q-ob__t', text: b.title }),
+        (b.text || []).map((p) => el('p', { text: p })),
+        b.goals ? el('ol', { class: 'q-goals' }, b.goals.map((g) => el('li', {},
+          el('strong', { text: g.title }),
+          el('p', { text: g.text }),
+          g.result ? el('p', { class: 'q-goals__ok' }, el('b', { text: 'Risultato. ' }), g.result) : null))) : null,
+        b.rows ? rows(b.rows) : null,
+        (b.after || []).map((p) => el('p', { text: p }))
+      )),
+      o.reply ? el('h3', { class: 'q-ob__t q-ob__t--reply', text: o.reply }) : null
     );
   }
 
@@ -322,6 +359,8 @@
     const hintId = q.hint ? `${id}-hint` : null;
     const hint = q.hint ? el('p', { class: 'qq__hint', id: hintId, text: q.hint }) : null;
     const node = el('div', { class: 'qq', id: `d-${q.id}` });
+    // etichetta «Bozza AI»: si vede solo mentre la domanda ha una risposta precompilata non ancora toccata
+    const tag = () => (form.ai ? el('span', { class: 'qq__ai', text: 'Bozza AI' }) : null);
     let ctl;
 
     if (q.type === 'text' || q.type === 'textarea') {
@@ -331,7 +370,7 @@
       field.value = values[q.id] || '';
       ctl = el('div', { class: 'qq__ctl' }, field, q.type === 'textarea' ? el('div', { class: 'qq__print', 'data-print': q.id, 'aria-hidden': 'true' }) : null);
       // niente append(null): scriverebbe «null» nella pagina quando la domanda non ha una nota
-      node.append(el('div', { class: 'qq__head' }, num, el('label', { class: 'qq__label', for: id, text: q.label })), ...[hint, ctl].filter(Boolean));
+      node.append(el('div', { class: 'qq__head' }, num, el('label', { class: 'qq__label', for: id, text: q.label }), tag()), ...[hint, ctl].filter(Boolean));
     } else if (q.type === 'grid') {
       ctl = el('div', { class: 'qq__ctl qgrid' }, q.rows.map((r) => {
         const rid = `${id}-${r.id}`;
@@ -343,7 +382,7 @@
           el('div', { class: 'qgrid__in' }, input, r.suffix ? el('span', { id: `${rid}-u`, text: r.suffix }) : null));
       }));
       node.append(el('fieldset', { 'aria-describedby': hintId },
-        el('legend', { class: 'qq__head' }, num, el('span', { class: 'qq__label', text: q.label })), hint, ctl));
+        el('legend', { class: 'qq__head' }, num, el('span', { class: 'qq__label', text: q.label }), tag()), hint, ctl));
     } else {
       const multi = q.type === 'multi';
       const current = values[q.id];
@@ -361,7 +400,7 @@
         ctl.append(el('div', { class: 'other' }, el('label', { for: oid, text: 'Altro (scrivete qui)' }), other));
       }
       node.append(el('fieldset', { 'aria-describedby': hintId },
-        el('legend', { class: 'qq__head' }, num, el('span', { class: 'qq__label', text: q.label })), hint, ctl));
+        el('legend', { class: 'qq__head' }, num, el('span', { class: 'qq__label', text: q.label }), tag()), hint, ctl));
     }
 
     questions.push({ q, sec: s, node, keys: keysOf(q) });
@@ -557,11 +596,21 @@
     for (const { sec, node, keys } of questions) {
       const ok = keys.some((k) => filled(values[k]));
       node.toggleAttribute('data-done', ok);
+      node.toggleAttribute('data-ai', keys.some(isAi));
       bySec[sec.id] = bySec[sec.id] || { n: 0, done: 0 };
       bySec[sec.id].n += 1;
       if (ok) bySec[sec.id].done += 1;
       total += 1;
       if (ok) done += 1;
+    }
+    // le risposte ancora uguali alla bozza dell'AI restano in blu: campi, gruppi di scelte, copia per la stampa
+    if (form.ai) {
+      for (const f of ui.app.querySelectorAll('input[data-key]:not([data-kind]), textarea[data-key]')) f.toggleAttribute('data-ai', isAi(f.dataset.key));
+      for (const c of ui.app.querySelectorAll('.chips')) {
+        const i = c.querySelector('input[data-key]');
+        if (i) c.toggleAttribute('data-ai', isAi(i.dataset.key));
+      }
+      for (const d of ui.app.querySelectorAll('[data-print]')) d.toggleAttribute('data-ai', isAi(d.dataset.print));
     }
     for (const c of ui.app.querySelectorAll('[data-count]')) {
       const s = bySec[c.dataset.count];
