@@ -1,7 +1,8 @@
 /* bebroggi.it — stile pulito, colori delle bandiere nautiche.
    Un solo carattere: Google Sans, per testo, titoli, etichette e numeri.
    Palette del codice internazionale dei segnali: blu notte per il testo, rosso, giallo e blu
-   per gli accenti. Ogni sezione ha la sua bandiera (la lettera iniziale).
+   per gli accenti. Le bandiere restano solo nel marchio (A·B) e nel ritratto: dal 15/12/2026 le
+   sezioni sono numerate (regola «niente bandierine per le sezioni» del 7/12).
    Le animazioni: filetti che si tracciano, righe evidenziate in giallo, numeri che girano
    come un contamiglia, bandiere che sventolano. */
 
@@ -161,7 +162,6 @@ button { font: inherit; color: inherit; }
 .hero__title { margin: 0 0 22px; font-size: clamp(2.2rem, 5vw, 4.4rem); font-weight: 500; line-height: 1.06; letter-spacing: -.035em; max-width: 17ch; }
 .hero__sub { margin: 0 0 30px; max-width: 46ch; font-size: clamp(1.1rem, 1.6vw, 1.3rem); color: var(--grey); }
 .hero__cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 26px; }
-.hero__stack { margin: 0; color: var(--grey); }
 
 /* Parole che salgono da sotto una riga */
 .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .1em; margin-bottom: -.1em; }
@@ -243,6 +243,7 @@ button { font: inherit; color: inherit; }
 .sec > .wrap { display: grid; gap: 18px; }
 .sec__title { margin: 0; font-weight: 400; text-wrap: balance; }
 .sec__title .flag { display: block; width: 33px; height: 22px; margin-bottom: 12px; }
+.sec__n { display: inline-block; min-width: 1.6em; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sec__title b { display: block; margin-top: 6px; font-family: var(--font); font-size: 1.4rem; font-weight: 500; line-height: 1.2; letter-spacing: -.02em; text-transform: none; }
 .sec__body { min-width: 0; }
 .sec__lead { margin: 0 0 30px; max-width: 54ch; font-size: clamp(1.2rem, 1.8vw, 1.5rem); line-height: 1.35; letter-spacing: -.015em; }
@@ -304,6 +305,20 @@ button { font: inherit; color: inherit; }
 .job__body ul.skills li::before { content: none; }
 .job__body .ext { display: inline-block; margin-top: 22px; padding-block: 4px; font-family: var(--font); font-size: .76rem; }
 .job__body .ext::after { content: " ↗"; }
+.job__body .ext--in { margin-right: 18px; }
+.job__body .ext--in::after { content: " →"; }
+
+/* ─── Come lavoro: quattro passi numerati ─── */
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; border-top: 1px solid var(--ink); }
+.steps li { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); gap: 4px 12px; padding: 18px 0 20px; border-bottom: 1px solid var(--hair); counter-increment: step; }
+.steps li::before { content: counter(step); grid-row: span 2; font-size: 1.25rem; font-weight: 500; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.steps h3 { margin: 0; font-size: 1.15rem; font-weight: 500; line-height: 1.3; letter-spacing: -.01em; }
+.steps p { margin: 0; max-width: 64ch; color: var(--ink2); }
+@media (min-width: 760px) {
+  .steps li { grid-template-columns: 3rem 15rem minmax(0, 1fr); gap: 0 24px; }
+  .steps li::before { grid-row: auto; }
+}
+.steps__note { margin: 26px 0 0; max-width: 64ch; }
 
 .site-list li { padding-left: 0 !important; border-bottom: 1px solid var(--hair); margin: 0 !important; }
 .site-list li::before { content: none !important; }
