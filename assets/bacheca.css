@@ -1,0 +1,127 @@
+/* Bacheca degli articoli (assets/bacheca.js): immagini a muro, ognuna si apre in una «bolla» sopra la pagina.
+   Usata in home (con site.css) e in blog/index.html (con blog.css): i colori sono ripetuti qui per non
+   dipendere da nessuno dei due fogli. Stessa palette del sito, il giallo solo sul tasto al passaggio. */
+
+.bacheca, .bolla {
+  --b-ink: #0e1a2b;
+  --b-ink2: #2b3644;
+  --b-grey: #5d6470;
+  --b-hair: #dde0e5;
+  --b-wash: #eef1f5;
+  --b-red: #d7262e;
+  --b-yellow: #f6c519;
+  --b-ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+/* ─── Filtri ─── */
+.bacheca__filtri { display: flex; gap: 0 22px; margin: 0 0 20px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--b-hair); }
+.bacheca__filtri::-webkit-scrollbar { display: none; }
+.bacheca__filtri button {
+  appearance: none; flex: none; margin: 0; padding: 10px 0 9px; min-height: 44px; white-space: nowrap;
+  border: 0; border-bottom: 2px solid transparent; background: none;
+  color: var(--b-grey); font: inherit; font-size: .95rem; cursor: pointer;
+}
+.bacheca__filtri button:hover { color: var(--b-ink); }
+.bacheca__filtri button[aria-pressed="true"] { color: var(--b-ink); border-bottom-color: var(--b-ink); }
+.bacheca__filtri small { margin-left: .35em; color: var(--b-grey); font-size: .8em; font-variant-numeric: tabular-nums; }
+
+/* ─── Muro: griglia a righe di 4 px, ogni immagine occupa le righe che le servono (bacheca.js) ─── */
+.bacheca__muro {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-auto-rows: 4px; column-gap: 12px; row-gap: 0; align-items: start;
+}
+@media (min-width: 700px) { .bacheca__muro { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); column-gap: 18px; } }
+
+.pin { display: block; color: var(--b-ink); text-decoration: none; }
+.pin[hidden] { display: none; }
+.pin:focus-visible { outline: 2px solid var(--b-ink); outline-offset: 4px; border-radius: 12px; }
+.pin__img { display: block; overflow: hidden; border-radius: 10px; background: var(--b-wash); }
+.pin__img img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; transition: transform .6s var(--b-ease); }
+.pin:hover .pin__img img { transform: scale(1.035); }
+.pin__cap { display: flex; flex-direction: column; gap: 4px; padding: 10px 2px 0; }
+.pin__meta { color: var(--b-grey); font-size: .72rem; line-height: 1.35; letter-spacing: .05em; text-transform: uppercase; }
+.pin__t { font-size: 1rem; font-weight: 500; line-height: 1.3; letter-spacing: -.01em; }
+.pin__t2 { font-size: .92rem; line-height: 1.35; }
+.pin--extra .pin__meta { font-size: .8rem; letter-spacing: 0; text-transform: none; }
+.pin:hover .pin__t, .pin:hover .pin__t2 { text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--b-red); text-underline-offset: .18em; }
+.pin__sum { display: none; color: var(--b-grey); font-size: .95rem; line-height: 1.45; }
+.bacheca[data-f="all"] .pin--wide { grid-column: span 2; }
+.bacheca[data-f="all"] .pin--wide .pin__t { font-size: clamp(1.15rem, 2vw, 1.5rem); line-height: 1.2; letter-spacing: -.02em; }
+@media (min-width: 700px) { .bacheca[data-f="all"] .pin--wide .pin__sum { display: block; } }
+
+/* ─── Bolla: il dialogo che si apre sopra la pagina ─── */
+html.bolla-aperta { overflow: hidden; }
+.bolla {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%;
+  margin: 0; padding: 0; border: 0; background: transparent; color: var(--b-ink); overflow: hidden;
+}
+.bolla[open] { display: grid; place-items: center; }
+.bolla::backdrop { background: rgba(14, 26, 43, .76); }
+.bolla[open]::backdrop { animation: bolla-velo .28s ease both; }
+.bolla.is-closing::backdrop { opacity: 0; transition: opacity .22s ease; }
+@keyframes bolla-velo { from { opacity: 0; } }
+
+.bolla__card {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
+  width: min(1120px, calc(100% - 48px)); max-height: calc(100dvh - 48px); overflow: auto;
+  background: #fff; border-radius: 16px; overscroll-behavior: contain;
+}
+.bolla__fig { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; margin: 0; padding: 28px 24px 20px; background: var(--b-wash); }
+.bolla__img { display: block; max-width: 100%; border-radius: 6px; background: #fff; }
+.bolla__cap { max-width: 60ch; color: var(--b-grey); font-size: .85rem; line-height: 1.4; text-align: center; }
+
+.bolla__txt { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 44px 32px 24px; }
+.bolla__meta { margin: 0; color: var(--b-grey); font-size: .72rem; letter-spacing: .05em; text-transform: uppercase; }
+.bolla__t { margin: 0; padding-right: 24px; font-size: clamp(1.35rem, 2.2vw, 1.85rem); font-weight: 500; line-height: 1.15; letter-spacing: -.025em; }
+.bolla__sum { margin: 0; color: var(--b-ink2); font-size: 1.02rem; line-height: 1.55; }
+
+.bolla__thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.bolla__thumbs[hidden] { display: none; }
+.bolla__thumbs button { width: 64px; height: 44px; padding: 0; overflow: hidden; border: 0; border-radius: 6px; background: var(--b-wash); opacity: .62; cursor: pointer; transition: opacity .2s ease; }
+.bolla__thumbs button:hover { opacity: 1; }
+.bolla__thumbs button[aria-current="true"] { opacity: 1; outline: 2px solid var(--b-ink); outline-offset: 2px; }
+.bolla__thumbs img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+
+.bolla__read {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 18px;
+  border: 1px solid var(--b-ink); background: var(--b-ink); color: #fff; text-decoration: none;
+  transition: background .25s ease, color .25s ease, border-color .25s ease;
+}
+.bolla__read:hover { border-color: var(--b-yellow); background: var(--b-yellow); color: var(--b-ink); }
+
+.bolla__nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--b-hair); }
+.bolla__nav button { appearance: none; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--b-ink); font: inherit; font-size: .92rem; cursor: pointer; }
+.bolla__nav button:hover { text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--b-red); text-underline-offset: .2em; }
+.bolla__count { color: var(--b-grey); font-size: .8rem; font-variant-numeric: tabular-nums; }
+
+.bolla__x {
+  position: absolute; top: 12px; right: 12px; z-index: 2; display: grid; place-items: center;
+  width: 44px; height: 44px; padding: 0; border: 1px solid var(--b-hair); border-radius: 50%;
+  background: #fff; color: var(--b-ink); cursor: pointer;
+}
+.bolla__x:hover { border-color: var(--b-ink); }
+.bolla__x svg { width: 18px; height: 18px; }
+.bolla :focus-visible { outline: 2px solid var(--b-ink); outline-offset: 3px; }
+
+.bolla__fly { position: fixed; left: 0; top: 0; z-index: 5; margin: 0; object-fit: cover; object-position: top center; pointer-events: none; }
+
+@media (max-width: 759px) {
+  .bolla__card { grid-template-columns: minmax(0, 1fr); align-content: start; width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .bolla__fig { padding: 64px 12px 14px; }
+  .bolla__txt { padding: 20px 20px 16px; }
+  .bolla__t { padding-right: 0; }
+  .bolla__x { position: fixed; top: 10px; right: 10px; }
+  .bolla__nav { position: sticky; bottom: 0; margin: 0 -20px -16px; padding: 4px 20px; background: #fff; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pin__img img { transition: none; }
+  .pin:hover .pin__img img { transform: none; }
+  .bolla[open]::backdrop { animation: none; }
+}
+
+/* ─── Pagina del blog: contenitore largo per la bacheca ─── */
+.pagina-bacheca .topbar__inner, .pagina-bacheca .wrap, .pagina-bacheca .footer .wrap { max-width: 1240px; }
+.pagina-bacheca .blog-hero p { max-width: 62ch; }
+.pagina-bacheca .bacheca { padding: 8px 0 64px; }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

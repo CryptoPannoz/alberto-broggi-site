@@ -8,6 +8,11 @@ Sito personale (Database Enrichment & Data Engineering).
 ---
 *Workspace multi-progetto — vedi `PROJECTS.md` nella radice. GitHub: gh=CryptoPannoz. 🔒 Niente credenziali nei file.*
 
+## Blog: la bacheca degli articoli (dal 15/12/2026)
+Gli articoli non sono più elenchi: home IT, home EN e `blog/index.html` mostrano una bacheca di immagini a muro; ogni immagine si apre in una «bolla» sopra la pagina (filtri, frecce, Esc, link diretto `#articolo-<id>`).
+- **Dati** in `assets/articoli.js` (una voce per articolo, titoli e sommari IT ed EN, immagini con didascalia); codice e stile in `assets/bacheca.{js,css}`.
+- **Articolo nuovo**: voce in cima a `assets/articoli.js`, miniatura da 600 px in `assets/img/bacheca/` (comando nel commento del file), poi `sitemap.xml`, il JSON-LD e il `<noscript>` di `blog/index.html`. Se lo strumento non ha immagini, uno screenshot vero (Chrome headless), mai immagini decorative.
+
 ## Preventivi privati (dal 7/12/2026) — bebroggi.it/<codice>/
 Da oggi i preventivi stanno qui, non più in PDF: si leggono con una password e si firmano sulla pagina (mouse, dito o nome scritto).
 - **Pagina** `<codice>/index.html` (copia di `nou002/index.html`, cambia solo `data-doc`), stile e logica in `assets/preventivo.{css,js}`. Pagina di prova: `/prova-firma/` (le email vanno solo ad Alberto).
