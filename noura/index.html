@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Incontro con i trainer — Alberto Broggi</title>
+  <meta name="description" content="Documento riservato: le slide di un incontro." />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://bebroggi-preventivi.bebroggi.workers.dev" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,wght@0,400..700;1,400..700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/site.css" />
+  <link rel="stylesheet" href="/assets/questionario.css" />
+  <link rel="stylesheet" href="/assets/presentazione.css" />
+  <script src="/assets/presentazione.js" defer></script>
+  <!-- GoatCounter (statistiche anonime, senza cookie): bebroggi.goatcounter.com -->
+  <script data-goatcounter="https://bebroggi.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
+</head>
+<!-- Le slide non stanno in questa pagina: arrivano dal Worker solo con la password. -->
+<body class="q-page pr-page" data-doc="noura">
+  <a class="skip-link" href="#main">Vai al contenuto</a>
+
+  <header class="masthead">
+    <div class="wrap">
+      <a class="brand" href="/" aria-label="Alberto Broggi, home"><span>Alberto Broggi</span></a>
+      <span class="q-tag mono">Documento riservato</span>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="gate wrap" id="gate" aria-labelledby="gate-title">
+      <div class="gate__grid">
+        <div>
+          <p class="gate__kicker mono">Documento riservato</p>
+          <h1 id="gate-title">Incontro con i trainer</h1>
+          <p class="gate__text">Le slide dell’incontro sul CRM del 17 dicembre 2026. Inserite la password per aprirle.</p>
+          <form class="gate__form" id="gate-form" novalidate>
+            <input type="text" name="username" value="Presentazione" autocomplete="username" hidden />
+            <label class="gate__label" for="gate-pw">Password</label>
+            <div class="pw">
+              <input class="qin" id="gate-pw" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" aria-describedby="gate-err" required />
+              <button class="pw__eye" type="button" id="gate-eye" aria-controls="gate-pw" aria-pressed="false">Mostra</button>
+            </div>
+            <p class="gate__err" id="gate-err" role="alert"></p>
+            <button class="btn gate__go" type="submit" id="gate-go">Apri le slide</button>
+          </form>
+          <p class="gate__help">Password smarrita? Scrivete ad Alberto Broggi.</p>
+          <noscript><p class="gate__err">Per vedere le slide serve JavaScript attivo nel browser.</p></noscript>
+        </div>
+      </div>
+    </section>
+
+    <div class="pr-deck" id="pr-deck" hidden>
+      <p class="pr-gira">Girate il telefono per vedere meglio.</p>
+      <div class="pr-stage" id="pr-stage" tabindex="0" role="region" aria-label="Slide: frecce o tocco per sfogliare">
+        <div class="pr-frame" id="pr-frame"></div>
+      </div>
+      <aside class="pr-notes" id="pr-notes" aria-labelledby="pr-notes-title" hidden>
+        <h2 class="pr-notes__title" id="pr-notes-title">Note per chi parla</h2>
+        <p class="pr-notes__text" id="pr-notes-text"></p>
+      </aside>
+      <nav class="pr-bar" aria-label="Comandi delle slide">
+        <button class="pr-btn" type="button" id="pr-prev" aria-label="Slide precedente">‹ <span class="pr-largo">Indietro</span></button>
+        <p class="pr-count" id="pr-count" aria-live="polite"></p>
+        <button class="pr-btn" type="button" id="pr-next" aria-label="Slide successiva"><span class="pr-largo">Avanti</span> ›</button>
+        <span class="pr-spazio"></span>
+        <button class="pr-btn" type="button" id="pr-notes-btn" aria-pressed="false" aria-controls="pr-notes">Note</button>
+        <button class="pr-btn pr-largo" type="button" id="pr-full" aria-pressed="false">Schermo intero</button>
+        <button class="pr-btn" type="button" id="pr-out">Esci</button>
+      </nav>
+    </div>
+  </main>
+
+  <footer class="q-foot">
+    <div class="wrap mono">
+      <span>Alberto Broggi · Trieste</span>
+      <a href="/">bebroggi.it</a>
+    </div>
+  </footer>
+</body>
+</html>
