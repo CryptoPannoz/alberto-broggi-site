@@ -122,10 +122,10 @@
     for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
     return h >>> 0;
   }
-  const testiDi = (campo) => {
-    const t = dati.risposte.map((r) => r[campo]).filter((x) => x && x.trim().length >= 2);
-    return t.sort((x, y) => hash(x) - hash(y));
-  };
+  // Le risposte sono elenchi in Markdown («- frase» per riga): sullo schermo ogni punto è una riga, mescolato con i
+  // punti degli altri. Le risposte di prima, a testo libero, valgono un punto per riga.
+  const puntiDi = (t) => String(t || '').split('\n').map((r) => r.replace(/^\s*[-*•]\s+/, '').trim()).filter((r) => r.length >= 2);
+  const testiDi = (campo) => dati.risposte.flatMap((r) => puntiDi(r[campo])).sort((x, y) => hash(x) - hash(y));
 
   function mostraVista(v) {
     vista = v;
@@ -534,7 +534,7 @@
       COLONNE.forEach(([, titolo, parti], i) => {
         for (const [campo, , sotto] of parti) {
           righe.push(`### ${i + 1}. ${titolo}${sotto ? `: ${sotto}` : ''}`, '');
-          for (const t of testiDi(campo)) righe.push(`- ${t.replace(/\n+/g, ' / ')}`);
+          for (const t of testiDi(campo)) righe.push(`- ${t}`);
           righe.push('');
         }
       });

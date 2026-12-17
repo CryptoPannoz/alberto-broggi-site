@@ -1,7 +1,7 @@
 /* CRM review di Noura, la pagina dei trainer (bebroggi.it/crm/).
    La pagina chiede al Worker la fase ogni pochi secondi e mostra quello che serve: le quattro domande
    (le prime tre in due parti, aperte da subito fino al voto), il voto, il recap. Le risposte sono anonime: niente nomi, niente account.
-   Una bozza resta sul telefono finché non si invia. Il numero a caso del telefono serve solo a non votare due volte
+   Le risposte sono elenchi di punti, restano sul telefono e si modificano fino al voto («Modifica le risposte»). Il numero a caso del telefono serve solo a non votare due volte
    e a chiudere il voto quando hanno votato tutti quelli che hanno scritto: non è legato alle risposte. */
 (() => {
   'use strict';
@@ -32,7 +32,7 @@
 
   let stato = null;       // { fase, sessione, proposte?, recap?, voti? }
   let firma = '';         // per non ridisegnare se non cambia niente
-  let ancora = false;     // «Scrivi un'altra risposta»
+  let ancora = false;     // «Modifica le risposte»
   let cambia = false;     // «Cambia il voto»
   let proposteFirma = '';
 
@@ -99,44 +99,175 @@
     }
     if (fase === 'schermo' || fase === 'votare' || fase === 'recap') {
       const b = json(kBozza());
-      $('#schermo-bozza').hidden = !(prima && prima.fase === 'scrivere' && b && CAMPI.some((k) => (b[k] || '').trim()));
+      const scritto = b && b.punti && CAMPI.some((k) => (b.punti[k] || []).length);
+      $('#schermo-bozza').hidden = !(prima && prima.fase === 'scrivere' && scritto && !store.get(kInviate()));
       return mostra('schermo');
     }
     mostra('attesa');
   }
 
-  /* ─── Le quattro domande ─── */
+  /* ─── Le quattro domande, a punti ─── */
+  // Ogni campo è un elenco: una frase + Invio (o «Aggiungi») diventa un punto, e ogni punto si modifica o si toglie.
+  // L'elenco resta sul telefono anche dopo «Fatto»: «Modifica le risposte» lo riapre, e il nuovo «Fatto» sostituisce
+  // la risposta di prima sul server, che la riconosce dalla chiave a caso del telefono per quella sessione.
+  // Al server va in Markdown: «- frase» per riga.
 
-  const campo = (k) => $(`#f-${k}`);
+  let punti = {};   // campo → [frasi]
+  const kChiave = () => `crm:chiave:${stato.sessione}`;
+  const nuovo = (k) => $(`#f-${k}`);
+  const pulisci = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+
+  function chiave() {
+    let c = store.get(kChiave());
+    if (!c || !/^[a-z0-9]{24,64}$/.test(c)) {
+      const a = new Uint8Array(32);
+      crypto.getRandomValues(a);
+      c = [...a].map((b) => (b % 36).toString(36)).join('');
+      store.set(kChiave(), c);
+    }
+    return c;
+  }
+
+  function salvaBozza() {
+    if (!stato) return;
+    store.set(kBozza(), JSON.stringify({ punti, nuovo: Object.fromEntries(CAMPI.map((k) => [k, nuovo(k).value])) }));
+  }
+
+  function adatta(t) {
+    t.style.height = 'auto';
+    t.style.height = `${t.scrollHeight + 2}px`;
+  }
 
   function riempiBozza() {
     const b = json(kBozza()) || {};
-    for (const k of CAMPI) campo(k).value = b[k] || '';
+    punti = Object.fromEntries(CAMPI.map((k) => {
+      const lista = b.punti && Array.isArray(b.punti[k]) ? b.punti[k] : [];
+      return [k, lista.map(pulisci).filter(Boolean)];
+    }));
+    for (const k of CAMPI) {
+      nuovo(k).value = (b.nuovo && b.nuovo[k]) || '';
+      disegnaPunti(k);
+      adatta(nuovo(k));
+    }
     $('#e-scrivi').textContent = '';
   }
 
-  ui.scrivi.addEventListener('input', () => {
-    if (!stato) return;
-    store.set(kBozza(), JSON.stringify(Object.fromEntries(CAMPI.map((k) => [k, campo(k).value]))));
+  function tasto(testo, etichetta, azione) {
+    const b = d.createElement('button');
+    b.type = 'button';
+    b.className = 'cr-mini';
+    b.textContent = testo;
+    b.setAttribute('aria-label', etichetta);
+    b.addEventListener('click', azione);
+    return b;
+  }
+
+  function disegnaPunti(k) {
+    $(`#p-${k}`).replaceChildren(...punti[k].map((t, i) => {
+      const li = d.createElement('li');
+      const span = d.createElement('span');
+      span.textContent = t;
+      li.append(
+        span,
+        tasto('Modifica', `Modifica il punto ${i + 1}`, () => modifica(k, i, li)),
+        tasto('Togli', `Togli il punto ${i + 1}`, () => {
+          punti[k].splice(i, 1);
+          disegnaPunti(k);
+          salvaBozza();
+          nuovo(k).focus();
+        })
+      );
+      return li;
+    }));
+  }
+
+  // Dopo una modifica il fuoco torna sul «Modifica» del punto, o sul campo per aggiungere se il punto non c'è più.
+  function rimettiFuoco(k, i) {
+    const li = i >= 0 ? $(`#p-${k}`).children[i] : null;
+    (li ? li.querySelector('.cr-mini') : nuovo(k)).focus();
+  }
+
+  // Modifica sul posto: il punto diventa un campo con «Salva»; vuoto lo toglie, Esc annulla.
+  function modifica(k, i, li) {
+    const t = d.createElement('textarea');
+    t.rows = 1;
+    t.maxLength = 500;
+    t.value = punti[k][i];
+    t.setAttribute('aria-label', `Punto ${i + 1}`);
+    const salva = () => {
+      const v = pulisci(t.value);
+      if (v) punti[k][i] = v;
+      else punti[k].splice(i, 1);
+      disegnaPunti(k);
+      salvaBozza();
+      rimettiFuoco(k, v ? i : -1);
+    };
+    t.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); salva(); }
+      else if (e.key === 'Escape') { e.preventDefault(); disegnaPunti(k); rimettiFuoco(k, i); }
+    });
+    t.addEventListener('input', () => adatta(t));
+    const b = d.createElement('button');
+    b.type = 'button';
+    b.className = 'cr-piu';
+    b.textContent = 'Salva';
+    b.addEventListener('click', salva);
+    li.className = 'cr-modifica';
+    li.replaceChildren(t, b);
+    adatta(t);
+    t.focus();
+    t.setSelectionRange(t.value.length, t.value.length);
+  }
+
+  function aggiungi(k) {
+    const v = pulisci(nuovo(k).value);
+    if (!v) return false;
+    punti[k].push(v);
+    nuovo(k).value = '';
+    adatta(nuovo(k));
+    disegnaPunti(k);
+    salvaBozza();
+    return true;
+  }
+
+  for (const k of CAMPI) {
+    nuovo(k).addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        aggiungi(k);
+      }
+    });
+  }
+  ui.scrivi.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-aggiungi]');
+    if (!b) return;
+    const k = b.dataset.aggiungi;
+    aggiungi(k);
+    nuovo(k).focus();
+  });
+  ui.scrivi.addEventListener('input', (e) => {
+    if (e.target.id && e.target.id.startsWith('f-')) adatta(e.target);
+    salvaBozza();
   });
 
   const ERR = {
     chiusa: 'Ora si vota.',
     sessione: 'È partita una sessione nuova: invia di nuovo.',
-    vuota: 'Scrivi almeno una risposta.',
-    troppo_lungo: 'Una risposta è troppo lunga: accorciala un po’.',
+    vuota: 'Aggiungi almeno un punto.',
+    troppo_lungo: 'Troppi punti, o un punto troppo lungo.',
     too_many: 'Troppi invii da questa rete: riprova tra poco.'
   };
 
   ui.scrivi.addEventListener('submit', async (e) => {
     e.preventDefault();
     const err = $('#e-scrivi');
-    const r = Object.fromEntries(CAMPI.map((k) => [k, campo(k).value.trim()]));
-    if (!CAMPI.some((k) => r[k].length >= 2)) {
+    for (const k of CAMPI) aggiungi(k); // una frase scritta e non ancora aggiunta vale come punto
+    if (!CAMPI.some((k) => punti[k].length)) {
       err.textContent = ERR.vuota;
-      campo('funziona').focus();
+      nuovo('funziona').focus();
       return;
     }
+    const r = Object.fromEntries(CAMPI.map((k) => [k, punti[k].map((p) => `- ${p}`).join('\n')]));
     const btn = $('#b-invia');
     btn.disabled = true;
     btn.textContent = 'Invio…';
@@ -145,14 +276,12 @@
       const res = await fetch(`${API}/crm/risposta`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessione: stato.sessione, dispositivo: dispositivo(), ...r })
+        body: JSON.stringify({ sessione: stato.sessione, dispositivo: dispositivo(), chiave: chiave(), ...r })
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        store.del(kBozza());
-        store.set(kInviate(), String(Number(store.get(kInviate()) || 0) + 1));
+        store.set(kInviate(), '1');
         ancora = false;
-        for (const k of CAMPI) campo(k).value = '';
         mostra('inviato');
         $('#b-ancora').focus();
       } else {
@@ -160,17 +289,17 @@
         if (data.error === 'chiusa' || data.error === 'sessione') leggi();
       }
     } catch {
-      err.textContent = 'Connessione assente: la risposta resta qui, riprova tra poco.';
+      err.textContent = 'Connessione assente: le risposte restano qui, riprova tra poco.';
     }
     btn.disabled = false;
-    btn.textContent = 'Invia';
+    btn.textContent = 'Fatto';
   });
 
   $('#b-ancora').addEventListener('click', () => {
     ancora = true;
     riempiBozza();
     mostra('scrivi');
-    campo('funziona').focus();
+    nuovo('funziona').focus();
   });
 
   /* ─── Il voto ─── */

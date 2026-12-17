@@ -67,6 +67,19 @@ body.cr {
   resize: vertical;
 }
 .cr textarea:focus { outline: 2px solid var(--cr-verde); outline-offset: 1px; border-color: var(--cr-verde); }
+
+/* Campi a punti: l'elenco, poi la riga per aggiungere */
+.cr-punti { margin: 6px 0 0; padding: 0; list-style: none; }
+.cr-punti:empty { display: none; }
+.cr-punti li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: start; column-gap: 2px; padding: 6px 0; border-bottom: 1px solid var(--cr-filo); }
+.cr-punti li > span { position: relative; padding: 6px 0 6px 16px; overflow-wrap: anywhere; }
+.cr-punti li > span::before { content: ''; position: absolute; left: 2px; top: 1.05em; width: 6px; height: 6px; border-radius: 50%; background: var(--cr-verde); }
+.cr-punti li.cr-modifica { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: end; }
+.cr-mini { min-width: 44px; min-height: 36px; padding: 0 6px; border: 0; background: none; color: var(--cr-grigio); font: inherit; font-size: .9rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.cr-mini:focus-visible, .cr-piu:focus-visible { outline: 2px solid var(--cr-verde); outline-offset: 2px; }
+.cr-nuovo { display: flex; gap: 8px; align-items: flex-end; margin-top: 8px; }
+.cr .cr-nuovo textarea, .cr .cr-punti textarea { min-height: 48px; margin-top: 0; resize: none; overflow: hidden; }
+.cr-piu { flex: none; min-height: 48px; padding: 0 14px; border: 1px solid var(--cr-verde); border-radius: 4px; background: none; color: var(--cr-verde); font: inherit; font-weight: 600; cursor: pointer; }
 .cr-nota { margin-top: 18px; color: var(--cr-grigio); font-size: .95rem; }
 .cr-err { margin-top: 10px; color: var(--cr-rosso); font-weight: 500; }
 .cr-err:empty { display: none; }

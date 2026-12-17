@@ -20,12 +20,26 @@ const FASI = new Set(['scrivere', 'votare', 'recap']);
 const CAMPI = ['funziona', 'non_funziona', 'aggiungere', 'togliere', 'programmi', 'serve', 'commento'];
 const COLONNE_SQL = 'funziona, non_funziona, aggiungere, togliere, programmi, serve, commento, migliorare';
 const MAX_CAMPO = 3000;
-const MAX_INVII_ORA = 40; // da una stessa rete: in palestra sono tutti sul Wi-Fi dello studio
+const MAX_PUNTI = 30;   // punti per campo
+const MAX_PUNTO = 500;  // caratteri per punto
+const MAX_INVII_ORA = 300; // da una stessa rete: in palestra sono tutti sul Wi-Fi dello studio, e ognuno può rifare «Fatto»
 const MAX_SCELTE = 3;
 const MODELLO = 'claude-opus-5-5';
 const DISPOSITIVO_RE = /^[a-z0-9]{12,40}$/;
+const CHIAVE_RE = /^[a-z0-9]{24,64}$/;
 
 const pulito = (v) => String(v ?? '').replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+
+// Le risposte sono elenchi in Markdown: un punto per riga («- frase»). Arriva un testo, esce l'elenco dei punti.
+const puntiDi = (v) => String(v ?? '').replace(/\r\n?/g, '\n').split('\n')
+  .map((r) => pulito(r.replace(/^\s*[-*•]\s+/, '')))
+  .filter(Boolean);
+const comeElenco = (punti) => punti.map((p) => `- ${p}`).join('\n');
+
+async function sha256(testo) {
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(testo)))]
+    .map((b) => b.toString(16).padStart(2, '0')).join('');
+}
 
 async function stato(env) {
   const s = await env.CRM.prepare('SELECT fase, sessione FROM stato WHERE id = 1').first();
@@ -182,7 +196,7 @@ Ogni risposta ha quattro domande, le prime tre in due parti:
 2. Cosa aggiungeresti / cosa toglieresti (nel CRM)
 3. Programmi: come li fai oggi (Numbers, carta, altro) / cosa ti serve per lasciare Numbers
 4. Commenti liberi: non solo il CRM, anche lo studio (spogliatoi, orari, organizzazione, attrezzi, quello che vogliono)
-Le parti vuote non contano.
+Ogni parte è un elenco puntato: ogni punto è una frase del trainer. Le parti vuote non contano.
 
 Come lavori:
 - Per ogni parte raggruppa in temi le cose simili. Un tema conta le risposte che lo nominano (quanti). Prima i temi nominati da più persone. Al massimo 4 temi per parte: meglio pochi temi chiari che tanti simili.
@@ -205,7 +219,7 @@ function testoRisposte(righe) {
         ['3. Cosa serve per lasciare Numbers', r.serve],
         ['4. Commenti liberi', r.commento]
       ].filter(([, v]) => v);
-      return `<risposta n="${i + 1}">\n${parti.map(([k, v]) => `${k}: ${v}`).join('\n')}\n</risposta>`;
+      return `<risposta n="${i + 1}">\n${parti.map(([k, v]) => `${k}:\n${v}`).join('\n')}\n</risposta>`;
     })
     .join('\n\n');
 }
@@ -293,14 +307,23 @@ export async function crmReview({ request, env, parts, body, h, reply, tokenOk }
     if (Number(body.sessione) !== s.sessione) return reply({ error: 'sessione', sessione: s.sessione }, 409, h);
     const r = {};
     for (const k of CAMPI) {
-      r[k] = pulito(body[k]);
+      const punti = puntiDi(body[k]);
+      if (punti.length > MAX_PUNTI || punti.some((p) => p.length > MAX_PUNTO)) return reply({ error: 'troppo_lungo', campo: k }, 400, h);
+      r[k] = comeElenco(punti);
       if (r[k].length > MAX_CAMPO) return reply({ error: 'troppo_lungo', campo: k }, 400, h);
     }
-    if (!CAMPI.some((k) => r[k].length >= 2)) return reply({ error: 'vuota' }, 400, h);
+    if (!CAMPI.some((k) => r[k].length >= 4)) return reply({ error: 'vuota' }, 400, h);
     if (await troppi(env, request)) return reply({ error: 'too_many' }, 429, h);
+    // Con la chiave del telefono un nuovo «Fatto» sostituisce la risposta di prima (le modifiche dal telefono).
+    const chiave = CHIAVE_RE.test(String(body.chiave || '')) ? await sha256(`crm-review|${body.chiave}`) : null;
+    if (chiave) {
+      const u = await env.CRM.prepare(`UPDATE risposte SET ${CAMPI.map((k) => `${k} = ?`).join(', ')} WHERE sessione = ? AND chiave = ?`)
+        .bind(...CAMPI.map((k) => r[k]), s.sessione, chiave).run();
+      if (u.meta && u.meta.changes) return reply({ ok: true, modificata: true }, 200, h);
+    }
     const passi = [
-      env.CRM.prepare(`INSERT INTO risposte (sessione, ${CAMPI.join(', ')}) VALUES (?, ${CAMPI.map(() => '?').join(', ')})`)
-        .bind(s.sessione, ...CAMPI.map((k) => r[k]))
+      env.CRM.prepare(`INSERT INTO risposte (sessione, chiave, ${CAMPI.join(', ')}) VALUES (?, ?, ${CAMPI.map(() => '?').join(', ')})`)
+        .bind(s.sessione, chiave, ...CAMPI.map((k) => r[k]))
     ];
     // Il telefono conta come partecipante (serve solo a chiudere il voto quando hanno votato tutti):
     // la tabella non è legata alle risposte, quindi non dice chi ha scritto cosa.
@@ -386,7 +409,7 @@ export async function crmReview({ request, env, parts, body, h, reply, tokenOk }
         if (gia && gia.n) return reply({ error: 'gia_simulato' }, 409, h);
         await env.CRM.batch(SIMULATI.flatMap((t) => [
           env.CRM.prepare(`INSERT INTO risposte (sessione, ${CAMPI.join(', ')}) VALUES (?, ${CAMPI.map(() => '?').join(', ')})`)
-            .bind(s.sessione, ...CAMPI.map((k) => pulito(t[k]))),
+            .bind(s.sessione, ...CAMPI.map((k) => comeElenco(pulito(t[k]).split(/(?<=[.!?])\s+/).filter(Boolean)))),
           env.CRM.prepare('INSERT OR IGNORE INTO partecipanti (sessione, dispositivo) VALUES (?, ?)').bind(s.sessione, t.dispositivo)
         ]));
         return reply({ ok: true, risposte: SIMULATI.length }, 200, h);
