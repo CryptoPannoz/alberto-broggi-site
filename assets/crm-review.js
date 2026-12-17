@@ -162,6 +162,30 @@
     return b;
   }
 
+  // Le domande sono tendine: una aperta alla volta (name="domande", e qui per i browser che non lo sanno fare).
+  const domande = [...d.querySelectorAll('.cr-domanda')];
+  const domandaDi = (k) => domande.find((x) => x.dataset.campi.split(' ').includes(k));
+  function apri(k) {
+    const x = domandaDi(k);
+    if (x) x.open = true;
+  }
+  for (const x of domande) {
+    x.addEventListener('toggle', () => {
+      if (!x.open) return;
+      for (const y of domande) if (y !== x) y.open = false;
+      requestAnimationFrame(() => {
+        if (x.getBoundingClientRect().top < 0) x.scrollIntoView({ block: 'start' });
+      });
+    });
+  }
+  // Quanti punti ci sono in ogni domanda: si vede anche a tendina chiusa.
+  function contaPunti() {
+    for (const x of domande) {
+      const n = x.dataset.campi.split(' ').reduce((s, k) => s + (punti[k] || []).length, 0);
+      x.querySelector('[data-conta]').textContent = n ? `${n} ${n === 1 ? 'punto' : 'punti'}` : '';
+    }
+  }
+
   function disegnaPunti(k) {
     $(`#p-${k}`).replaceChildren(...punti[k].map((t, i) => {
       const li = d.createElement('li');
@@ -179,6 +203,7 @@
       );
       return li;
     }));
+    contaPunti();
   }
 
   // Dopo una modifica il fuoco torna sul «Modifica» del punto, o sul campo per aggiungere se il punto non c'è più.
@@ -264,6 +289,7 @@
     for (const k of CAMPI) aggiungi(k); // una frase scritta e non ancora aggiunta vale come punto
     if (!CAMPI.some((k) => punti[k].length)) {
       err.textContent = ERR.vuota;
+      apri('funziona');
       nuovo('funziona').focus();
       return;
     }
@@ -286,6 +312,7 @@
         $('#b-ancora').focus();
       } else {
         err.textContent = ERR[data.error] || 'Non riesco a inviare: riprova tra poco.';
+        if (data.error === 'troppo_lungo' && CAMPI.includes(data.campo)) apri(data.campo);
         if (data.error === 'chiusa' || data.error === 'sessione') leggi();
       }
     } catch {
@@ -299,6 +326,7 @@
     ancora = true;
     riempiBozza();
     mostra('scrivi');
+    apri('funziona');
     nuovo('funziona').focus();
   });
 

@@ -13,8 +13,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://bebroggi-preventivi.bebroggi.workers.dev" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/assets/crm-review.css?v=punti" />
-  <script src="/assets/crm-review.js?v=punti" defer></script>
+  <link rel="stylesheet" href="/assets/crm-review.css?v=tendine" />
+  <script src="/assets/crm-review.js?v=tendine" defer></script>
   <!-- GoatCounter (statistiche anonime, senza cookie): bebroggi.goatcounter.com -->
   <script data-goatcounter="https://bebroggi.goatcounter.com/count"
           async src="//gc.zgo.at/count.js"></script>
@@ -25,7 +25,7 @@
     <header class="cr-testa">
       <img class="cr-logo" src="/assets/img/noura-logo.svg" alt="Noura" width="126" height="17" />
       <h1>Cosa ne pensi</h1>
-      <p class="cr-intro">Anonimo. Ogni domanda è facoltativa.</p>
+      <p class="cr-intro">Anonimo. Ogni domanda è facoltativa. Scrivi una frase alla volta: Invio la aggiunge.</p>
     </header>
 
     <p class="cr-prova" id="cr-prova" hidden>Sessione di prova</p>
@@ -41,66 +41,88 @@
     </section>
 
     <form class="cr-v cr-form" id="v-scrivi" novalidate hidden>
-      <fieldset class="cr-domanda" aria-describedby="a-1">
-        <legend><span class="cr-n">1</span>Cosa funziona e cosa non funziona</legend>
-        <p class="cr-aiuto" id="a-1">Cosa ti è piaciuto e cosa no. Anche le cose piccole: più dettagli, meglio è.</p>
-        <label class="cr-sotto" for="f-funziona">Funziona</label>
-        <ul class="cr-punti" id="p-funziona"></ul>
-        <div class="cr-nuovo">
-          <textarea id="f-funziona" rows="1" maxlength="500" placeholder="Una frase, poi Invio"></textarea>
-          <button class="cr-piu" type="button" data-aggiungi="funziona">Aggiungi</button>
+      <details class="cr-domanda" name="domande" data-campi="funziona non_funziona" open>
+        <summary><span class="cr-n">1</span><span class="cr-titolo">Cosa funziona e cosa non funziona</span><span class="cr-conta" data-conta></span></summary>
+        <div class="cr-corpo">
+          <p class="cr-aiuto">Cosa ti è piaciuto e cosa no. Anche le cose piccole: più dettagli, meglio è.</p>
+          <div class="cr-parte">
+            <label class="cr-sotto" for="f-funziona">Funziona</label>
+            <ul class="cr-punti" id="p-funziona"></ul>
+            <div class="cr-nuovo">
+              <textarea id="f-funziona" rows="1" maxlength="500" placeholder="Cosa funziona"></textarea>
+              <button class="cr-piu" type="button" data-aggiungi="funziona">Aggiungi</button>
+            </div>
+          </div>
+          <div class="cr-parte">
+            <label class="cr-sotto" for="f-non_funziona">Non funziona</label>
+            <ul class="cr-punti" id="p-non_funziona"></ul>
+            <div class="cr-nuovo">
+              <textarea id="f-non_funziona" rows="1" maxlength="500" placeholder="Cosa non funziona"></textarea>
+              <button class="cr-piu" type="button" data-aggiungi="non_funziona">Aggiungi</button>
+            </div>
+          </div>
         </div>
-        <label class="cr-sotto" for="f-non_funziona">Non funziona</label>
-        <ul class="cr-punti" id="p-non_funziona"></ul>
-        <div class="cr-nuovo">
-          <textarea id="f-non_funziona" rows="1" maxlength="500" placeholder="Una frase, poi Invio"></textarea>
-          <button class="cr-piu" type="button" data-aggiungi="non_funziona">Aggiungi</button>
-        </div>
-      </fieldset>
+      </details>
 
-      <fieldset class="cr-domanda">
-        <legend><span class="cr-n">2</span>Cosa aggiungeresti, cosa toglieresti</legend>
-        <label class="cr-sotto" for="f-aggiungere">Aggiungerei</label>
-        <ul class="cr-punti" id="p-aggiungere"></ul>
-        <div class="cr-nuovo">
-          <textarea id="f-aggiungere" rows="1" maxlength="500" placeholder="Una frase, poi Invio"></textarea>
-          <button class="cr-piu" type="button" data-aggiungi="aggiungere">Aggiungi</button>
+      <details class="cr-domanda" name="domande" data-campi="aggiungere togliere">
+        <summary><span class="cr-n">2</span><span class="cr-titolo">Cosa aggiungeresti, cosa toglieresti</span><span class="cr-conta" data-conta></span></summary>
+        <div class="cr-corpo">
+          <div class="cr-parte">
+            <label class="cr-sotto" for="f-aggiungere">Aggiungerei</label>
+            <ul class="cr-punti" id="p-aggiungere"></ul>
+            <div class="cr-nuovo">
+              <textarea id="f-aggiungere" rows="1" maxlength="500" placeholder="Cosa aggiungeresti"></textarea>
+              <button class="cr-piu" type="button" data-aggiungi="aggiungere">Aggiungi</button>
+            </div>
+          </div>
+          <div class="cr-parte">
+            <label class="cr-sotto" for="f-togliere">Toglierei</label>
+            <ul class="cr-punti" id="p-togliere"></ul>
+            <div class="cr-nuovo">
+              <textarea id="f-togliere" rows="1" maxlength="500" placeholder="Cosa toglieresti"></textarea>
+              <button class="cr-piu" type="button" data-aggiungi="togliere">Aggiungi</button>
+            </div>
+          </div>
         </div>
-        <label class="cr-sotto" for="f-togliere">Toglierei</label>
-        <ul class="cr-punti" id="p-togliere"></ul>
-        <div class="cr-nuovo">
-          <textarea id="f-togliere" rows="1" maxlength="500" placeholder="Una frase, poi Invio"></textarea>
-          <button class="cr-piu" type="button" data-aggiungi="togliere">Aggiungi</button>
-        </div>
-      </fieldset>
+      </details>
 
-      <fieldset class="cr-domanda" aria-describedby="a-3">
-        <legend><span class="cr-n">3</span>Programmi</legend>
-        <p class="cr-aiuto" id="a-3">Ci servono nel CRM per dare a ogni cliente i progressi sul suo programma.</p>
-        <label class="cr-sotto" for="f-programmi">Come li fai oggi?</label>
-        <ul class="cr-punti" id="p-programmi"></ul>
-        <div class="cr-nuovo">
-          <textarea id="f-programmi" rows="1" maxlength="500" placeholder="Una frase, poi Invio"></textarea>
-          <button class="cr-piu" type="button" data-aggiungi="programmi">Aggiungi</button>
+      <details class="cr-domanda" name="domande" data-campi="programmi serve">
+        <summary><span class="cr-n">3</span><span class="cr-titolo">Programmi</span><span class="cr-conta" data-conta></span></summary>
+        <div class="cr-corpo">
+          <p class="cr-aiuto">Ci servono nel CRM per dare a ogni cliente i progressi sul suo programma.</p>
+          <div class="cr-parte">
+            <label class="cr-sotto" for="f-programmi">Come li fai oggi?</label>
+            <ul class="cr-punti" id="p-programmi"></ul>
+            <div class="cr-nuovo">
+              <textarea id="f-programmi" rows="1" maxlength="500" placeholder="Come fai i programmi"></textarea>
+              <button class="cr-piu" type="button" data-aggiungi="programmi">Aggiungi</button>
+            </div>
+          </div>
+          <div class="cr-parte">
+            <label class="cr-sotto" for="f-serve">Cosa ti serve per lasciare Numbers?</label>
+            <ul class="cr-punti" id="p-serve"></ul>
+            <div class="cr-nuovo">
+              <textarea id="f-serve" rows="1" maxlength="500" placeholder="Cosa ti serve"></textarea>
+              <button class="cr-piu" type="button" data-aggiungi="serve">Aggiungi</button>
+            </div>
+          </div>
         </div>
-        <label class="cr-sotto" for="f-serve">Cosa ti serve per lasciare Numbers?</label>
-        <ul class="cr-punti" id="p-serve"></ul>
-        <div class="cr-nuovo">
-          <textarea id="f-serve" rows="1" maxlength="500" placeholder="Una frase, poi Invio"></textarea>
-          <button class="cr-piu" type="button" data-aggiungi="serve">Aggiungi</button>
-        </div>
-      </fieldset>
+      </details>
 
-      <fieldset class="cr-domanda" aria-describedby="a-4">
-        <legend><span class="cr-n">4</span>Commenti liberi</legend>
-        <p class="cr-aiuto" id="a-4">Anche sullo studio: spogliatoi, orari, organizzazione.</p>
-        <label class="cr-nascosto" for="f-commento">Commenti liberi</label>
-        <ul class="cr-punti" id="p-commento"></ul>
-        <div class="cr-nuovo">
-          <textarea id="f-commento" rows="1" maxlength="500" placeholder="Una frase, poi Invio"></textarea>
-          <button class="cr-piu" type="button" data-aggiungi="commento">Aggiungi</button>
+      <details class="cr-domanda" name="domande" data-campi="commento">
+        <summary><span class="cr-n">4</span><span class="cr-titolo">Commenti liberi</span><span class="cr-conta" data-conta></span></summary>
+        <div class="cr-corpo">
+          <p class="cr-aiuto">Anche sullo studio: spogliatoi, orari, organizzazione.</p>
+          <div class="cr-parte">
+            <label class="cr-nascosto" for="f-commento">Commenti liberi</label>
+            <ul class="cr-punti" id="p-commento"></ul>
+            <div class="cr-nuovo">
+              <textarea id="f-commento" rows="1" maxlength="500" placeholder="Un commento"></textarea>
+              <button class="cr-piu" type="button" data-aggiungi="commento">Aggiungi</button>
+            </div>
+          </div>
         </div>
-      </fieldset>
+      </details>
 
       <p class="cr-nota">Niente nomi né dati di salute. Le risposte le riassume un’IA.</p>
       <p class="cr-err" id="e-scrivi" role="alert"></p>

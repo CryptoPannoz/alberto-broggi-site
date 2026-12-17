@@ -36,7 +36,7 @@
     tabs: [...sala.querySelectorAll('[data-tab]')],
     n: $('#cs-n'), l: $('#cs-l'), prova: $('#cs-prova'),
     risposte: $('#cs-risposte'), sintesi: $('#cs-sintesi'), colonne: $('#cs-colonne'), voto: $('#cs-voto'),
-    stato: $('#cs-stato'), azione: $('#cs-azione'), rifai: $('#cs-rifai'), sessioni: $('#cs-sessioni'),
+    stato: $('#cs-stato'), azione: $('#cs-azione'), grande: $('#cs-grande'), rifai: $('#cs-rifai'), sessioni: $('#cs-sessioni'),
     full: $('#cs-full'), menu: $('#cs-menu'),
     dialogo: $('#cs-dialogo'), dialogoX: $('#cs-dialogo-x'), elenco: $('#cs-elenco'),
     simula: $('#cs-simula'),
@@ -178,6 +178,7 @@
       ui.azione.textContent = 'Torna alla sessione in corso';
       ui.azione.disabled = false;
       ui.rifai.hidden = true;
+      ui.grande.hidden = true;
       return;
     }
     const f = dati.fase;
@@ -193,6 +194,10 @@
     const nuove = a ? dati.risposte.length - a.lette : 0;
     ui.rifai.textContent = nuove > 0 ? `Analizza di nuovo (${plur(nuove, 'nuova', 'nuove')})` : 'Analizza di nuovo';
     ui.rifai.hidden = !(f === 'scrivere' && a && !analizzando);
+    // Lo stesso pulsante, grande, sotto il contatore delle risposte: quello che si preme in sala.
+    ui.grande.textContent = testo;
+    ui.grande.disabled = ui.azione.disabled;
+    ui.grande.hidden = f !== 'scrivere';
   }
 
   function disegnaRisposte() {
@@ -394,6 +399,8 @@
     await leggi();
     disegna();
   }
+
+  ui.grande.addEventListener('click', () => ui.azione.click());
 
   ui.azione.addEventListener('click', async () => {
     if (archivio) return tornaInCorso();
