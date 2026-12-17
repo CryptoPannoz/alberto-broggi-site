@@ -1,9 +1,10 @@
 /* CRM review di Noura, lo schermo della sala: dentro bebroggi.it/noura/, dopo la password (presentazione.js).
    Si apre dal menu («CRM review») e chiede al Worker ogni 2,5 secondi risposte, analisi e voti.
-   Le risposte arrivano da subito (chi scansiona il QR scrive); un pulsante solo porta avanti l'incontro: analizza con
-   l'IA → apri il voto. Il voto si chiude da solo quando ha votato ogni telefono che ha scritto (o con «Chiudi il voto»).
-   Le schede 1-5 (o i tasti 1-5): entrate, risposte, sintesi con la nuvola di parole, colonne, voto. Le risposte si
-   mostrano mescolate colonna per colonna, così non si leggono in fila quelle di una stessa persona.
+   Le risposte arrivano da subito (chi scansiona il QR scrive); un pulsante solo: «Analizza con l’IA», poi «Analizza di
+   nuovo». Dal 17/12 niente voto (Alberto: il risultato sono le colonne). Le schede 1-4 (o i tasti 1-4): entrate,
+   risposte, una nuvola di parole per ogni parte delle domande, colonne. Le risposte si mostrano mescolate colonna per
+   colonna, così non si leggono in fila quelle di una stessa persona. Le sessioni di prima, con il voto, si leggono
+   nell'archivio.
    «Sessioni» apre l'archivio: niente si cancella, ogni sessione (anche di prova) si riapre in sola lettura e si scarica. */
 (() => {
   'use strict';
@@ -29,14 +30,14 @@
     ['programmi', 'Programmi', [['programmi', 'come', 'Come li fanno oggi'], ['serve', 'serve', 'Per lasciare Numbers']]],
     ['studio', 'Commenti liberi', [['commento', 'temi', '']]]
   ];
-  const VISTE = { 1: 'entrate', 2: 'risposte', 3: 'sintesi', 4: 'colonne', 5: 'voto' };
+  const VISTE = { 1: 'entrate', 2: 'risposte', 3: 'nuvole', 4: 'colonne' };
 
   const ui = {
     viste: [...sala.querySelectorAll('[data-vista]')],
     tabs: [...sala.querySelectorAll('[data-tab]')],
     n: $('#cs-n'), l: $('#cs-l'), prova: $('#cs-prova'),
-    risposte: $('#cs-risposte'), sintesi: $('#cs-sintesi'), colonne: $('#cs-colonne'), voto: $('#cs-voto'),
-    stato: $('#cs-stato'), azione: $('#cs-azione'), grande: $('#cs-grande'), rifai: $('#cs-rifai'), sessioni: $('#cs-sessioni'),
+    risposte: $('#cs-risposte'), nuvole: $('#cs-nuvole'), colonne: $('#cs-colonne'),
+    stato: $('#cs-stato'), azione: $('#cs-azione'), grande: $('#cs-grande'), sessioni: $('#cs-sessioni'),
     full: $('#cs-full'), menu: $('#cs-menu'),
     dialogo: $('#cs-dialogo'), dialogoX: $('#cs-dialogo-x'), elenco: $('#cs-elenco'),
     simula: $('#cs-simula'),
@@ -159,17 +160,14 @@
     sala.classList.toggle('cs--archivio', Boolean(archivio));
     disegnaAzione();
     disegnaRisposte();
-    disegnaSintesi();
+    disegnaNuvole();
     disegnaColonne();
-    disegnaVoto();
   }
 
-  // «Simula» solo nelle sessioni di prova: 5 trainer finti scrivono, poi votano.
+  // «Simula» solo nelle sessioni di prova: 5 trainer finti scrivono.
   function disegnaSimula() {
     const f = dati.fase;
-    const puo = f === 'scrivere' || (f === 'votare' && dati.analisi);
-    ui.simula.hidden = !(dati.prova && !archivio && !analizzando && puo && !simulato.has(`${dati.sessione}:${f}`));
-    ui.simula.textContent = f === 'votare' ? 'Simula 5 voti' : 'Simula 5 trainer';
+    ui.simula.hidden = !(dati.prova && !archivio && !analizzando && f === 'scrivere' && !simulato.has(`${dati.sessione}:${f}`));
   }
 
   function disegnaAzione() {
@@ -177,23 +175,20 @@
     if (archivio) {
       ui.azione.textContent = 'Torna alla sessione in corso';
       ui.azione.disabled = false;
-      ui.rifai.hidden = true;
       ui.grande.hidden = true;
       return;
     }
     const f = dati.fase;
     const a = dati.analisi;
-    let testo = '';
-    if (analizzando) testo = 'Claude sta leggendo…';
-    else if (f === 'scrivere') testo = a ? 'Apri il voto' : 'Analizza con l’IA';
-    else if (f === 'votare') testo = 'Chiudi il voto';
-    else testo = 'Riapri il voto';
-    ui.azione.textContent = testo;
-    ui.azione.disabled = Boolean(analizzando) || lavoro || (f === 'scrivere' && !a && !dati.risposte.length);
     // Risposte arrivate dopo l'analisi: «Analizza di nuovo» dice quante sono.
     const nuove = a ? dati.risposte.length - a.lette : 0;
-    ui.rifai.textContent = nuove > 0 ? `Analizza di nuovo (${plur(nuove, 'nuova', 'nuove')})` : 'Analizza di nuovo';
-    ui.rifai.hidden = !(f === 'scrivere' && a && !analizzando);
+    let testo = '';
+    if (analizzando) testo = 'Claude sta leggendo…';
+    else if (f !== 'scrivere') testo = 'Riapri le risposte'; // sessioni di prima, rimaste al voto
+    else if (!a) testo = 'Analizza con l’IA';
+    else testo = nuove > 0 ? `Analizza di nuovo (${plur(nuove, 'nuova', 'nuove')})` : 'Analizza di nuovo';
+    ui.azione.textContent = testo;
+    ui.azione.disabled = Boolean(analizzando) || lavoro || (f === 'scrivere' && !dati.risposte.length);
     // Lo stesso pulsante, grande, sotto il contatore delle risposte: quello che si preme in sala.
     ui.grande.textContent = testo;
     ui.grande.disabled = ui.azione.disabled;
@@ -220,10 +215,10 @@
   }
 
   // La nuvola di parole: le più nominate al centro, la grandezza dice in quante risposte compaiono.
-  function nuvola(parole) {
-    const ord = [...(parole || [])].filter((p) => p && p.parola).sort((a, b) => b.quanti - a.quanti || a.parola.localeCompare(b.parola)).slice(0, 32);
+  function nuvola(parole, piccola) {
+    const ord = [...(parole || [])].filter((p) => p && p.parola).sort((a, b) => b.quanti - a.quanti || a.parola.localeCompare(b.parola)).slice(0, piccola ? 12 : 32);
     if (!ord.length) return null;
-    const ul = el('ul', undefined, 'cs-nuvola');
+    const ul = el('ul', undefined, piccola ? 'cs-nuvola cs-nuvola--parte' : 'cs-nuvola');
     ul.setAttribute('aria-label', 'Nuvola di parole: la grandezza dice in quante risposte compaiono');
     const max = ord[0].quanti || 1;
     const centro = [];
@@ -231,7 +226,7 @@
     for (const p of centro) {
       const r = p.quanti / max;
       const li = el('li', p.parola, r >= 0.6 ? 'forte' : (r <= 0.25 ? 'lieve' : ''));
-      li.style.fontSize = `${(1.15 + Math.sqrt(r) * 2.75).toFixed(2)}em`;
+      li.style.fontSize = piccola ? `${(0.95 + Math.sqrt(r) * 0.8).toFixed(2)}em` : `${(1.15 + Math.sqrt(r) * 2.75).toFixed(2)}em`;
       li.append(el('span', `, ${p.quanti}`, 'cs-nascosto'));
       ul.append(li);
     }
@@ -254,16 +249,33 @@
     return dove.replaceChildren(...out);
   }
 
-  function disegnaSintesi() {
+  // Una nuvola per ogni parte delle domande, nelle stesse quattro colonne delle Colonne. Le analisi di prima del 17/12
+  // hanno una nuvola sola (parole): si mostra quella.
+  function disegnaNuvole() {
     const a = dati.analisi;
     const out = [];
-    if (!a || analizzando) return senzaAnalisi(out, ui.sintesi);
+    if (!a || analizzando) return senzaAnalisi(out, ui.nuvole);
     if (erroreIA) out.push(el('p', erroreIA, 'cs-errore'));
-    out.push(el('p', a.sintesi, 'cs-sintesi'));
-    const n = nuvola(a.parole);
-    if (n) out.push(n);
-    out.push(firmaIA(a));
-    ui.sintesi.replaceChildren(...out);
+    if (!a.nuvole) {
+      const n = nuvola(a.parole);
+      out.push(n || el('p', '—', 'cs-vuoto'));
+      return ui.nuvole.replaceChildren(...out);
+    }
+    const griglia = el('div', undefined, 'cs-colonne');
+    griglia.append(...COLONNE.map(([, titolo, parti], i) => {
+      const col = el('div', undefined, 'cs-col');
+      const h = el('h3');
+      h.append(el('b', String(i + 1)), d.createTextNode(titolo));
+      col.append(h);
+      for (const [campo, tk, sotto] of parti) {
+        if (sotto) col.append(el('h4', sotto));
+        const n = nuvola(a.nuvole[tk === 'temi' ? campo : tk], true);
+        col.append(n || el('p', '—', 'cs-col__vuoto'));
+      }
+      return col;
+    }));
+    out.push(griglia);
+    ui.nuvole.replaceChildren(...out);
   }
 
   function disegnaColonne() {
@@ -297,45 +309,6 @@
     const x = String(m || '').match(/^claude-([a-z]+)-(\d+)(?:-(\d+))?/);
     if (!x) return 'Claude';
     return `Claude ${x[1][0].toUpperCase()}${x[1].slice(1)} ${x[2]}${x[3] ? `.${x[3]}` : ''}`;
-  }
-
-  function disegnaVoto() {
-    const a = dati.analisi;
-    const out = [el('h2', 'Le cose da fare per prime', 'cs-titolo')];
-    if (!a) {
-      out.push(el('p', 'Ancora nessuna proposta.', 'cs-vuoto'));
-      return ui.voto.replaceChildren(...out);
-    }
-    const v = dati.voti;
-    const conta = v.conta;
-    const chiuso = dati.fase === 'recap' || dati.fase === 'archivio';
-    let sotto = '';
-    if (dati.fase === 'votare') {
-      sotto = v.partecipanti
-        ? `Fino a tre dal telefono · ${v.partecipantiVotanti} di ${v.partecipanti} hanno votato`
-        : `Fino a tre dal telefono · ${plur(v.votanti, 'voto', 'voti')}`;
-    } else if (chiuso) {
-      sotto = `${v.votanti} ${v.votanti === 1 ? 'ha votato' : 'hanno votato'}`;
-    }
-    if (sotto) out.push(el('p', sotto, 'cs-sotto'));
-    const max = Math.max(1, ...Object.values(conta));
-    let prop = a.proposte.map((p, i) => ({ ...p, n: i + 1, v: conta[i + 1] || 0 }));
-    if (chiuso) prop = prop.sort((x, y) => y.v - x.v || x.n - y.n);
-    const ol = el('ol', undefined, 'cs-proposte');
-    for (const p of prop) {
-      const li = el('li', undefined, 'cs-proposta');
-      const mezzo = el('div');
-      mezzo.append(el('strong', p.titolo));
-      const barra = el('div', undefined, 'cs-barra');
-      const i = el('i');
-      i.style.width = `${(p.v / max) * 100}%`;
-      barra.append(i);
-      mezzo.append(barra);
-      li.append(el('b', String(p.n)), mezzo, el('em', String(p.v)));
-      ol.append(li);
-    }
-    out.push(ol);
-    ui.voto.replaceChildren(...out);
   }
 
   /* ─── Comandi ─── */
@@ -373,7 +346,7 @@
   async function analizza() {
     analizzando = Date.now();
     erroreIA = '';
-    mostraVista('sintesi');
+    mostraVista('colonne');
     disegna();
     ui.caricaT.textContent = `Claude sta leggendo ${plur(dati.risposte.length, 'risposta', 'risposte')}`;
     ui.caricaB.style.width = '0%';
@@ -405,25 +378,12 @@
   ui.azione.addEventListener('click', async () => {
     if (archivio) return tornaInCorso();
     if (!dati || analizzando || lavoro) return;
-    const f = dati.fase;
-    if (f === 'scrivere') {
-      if (dati.analisi) {
-        await fase('votare');
-        mostraVista('voto');
-      } else {
-        await analizza();
-      }
-    } else if (f === 'votare') {
-      await fase('recap');
-      mostraVista('voto');
-    } else {
-      await fase('votare');
-      mostraVista('voto');
+    if (dati.fase !== 'scrivere') {
+      await fase('scrivere');
+      return;
     }
-  });
-
-  ui.rifai.addEventListener('click', () => {
-    if (!analizzando && confirm('Rifare l’analisi? Quella di adesso resta nell’archivio.')) analizza();
+    if (dati.analisi && !confirm('Rifare l’analisi? Quella di adesso resta nell’archivio.')) return;
+    await analizza();
   });
 
   ui.simula.addEventListener('click', async () => {
@@ -474,7 +434,7 @@
         archivio = s.id === attuale ? null : s.id;
         firma = '';
         erroreIA = '';
-        mostraVista(s.analisi ? 'sintesi' : 'risposte');
+        mostraVista(s.analisi ? 'colonne' : 'risposte');
         leggi();
       });
       const scaricaB = el('button', 'Scarica', 'cs-tasto');
@@ -516,20 +476,25 @@
       if (!r.ok) throw new Error('lettura');
       const s = r.data;
       const righe = [`# CRM review di Noura, sessione ${s.sessione}${s.prova ? ' (prova)' : ''}`, ''];
-      righe.push(`Aperta il ${quando(s.creata) || '?'} · ${plur(s.risposte.length, 'risposta', 'risposte')} · ${plur(s.voti.votanti, 'voto', 'voti')}`, '');
+      righe.push(`Aperta il ${quando(s.creata) || '?'} · ${plur(s.risposte.length, 'risposta', 'risposte')}${s.voti.votanti ? ` · ${plur(s.voti.votanti, 'voto', 'voti')}` : ''}`, '');
       const a = s.analisi;
       if (a) {
         righe.push(`## Sintesi (${nomeModello(a.modello)}, ${plur(a.lette, 'risposta letta', 'risposte lette')})`, '', a.sintesi, '');
-        if (a.parole.length) righe.push(`Parole: ${[...a.parole].sort((x, y) => y.quanti - x.quanti).map((p) => `${p.parola} (${p.quanti})`).join(', ')}`, '');
-        righe.push('## Le cose da fare, con i voti', '');
-        a.proposte.forEach((p, i) => righe.push(`${i + 1}. ${p.titolo} — ${plur(s.voti.conta[i + 1] || 0, 'voto', 'voti')}. ${p.perche}`));
-        righe.push('');
+        const elenco = (l) => [...l].sort((x, y) => y.quanti - x.quanti).map((p) => `${p.parola} (${p.quanti})`).join(', ');
+        if (a.parole && a.parole.length) righe.push(`Parole: ${elenco(a.parole)}`, '');
+        if (Array.isArray(a.proposte) && a.proposte.length) {
+          righe.push('## Le cose da fare, con i voti', '');
+          a.proposte.forEach((p, i) => righe.push(`${i + 1}. ${p.titolo} — ${plur(s.voti.conta[i + 1] || 0, 'voto', 'voti')}. ${p.perche}`));
+          righe.push('');
+        }
         COLONNE.forEach(([k, titolo, parti], i) => {
           const c = a[k] || {};
           righe.push(`## ${i + 1}. ${titolo}`, '');
           if (c.sintesi) righe.push(c.sintesi, '');
-          for (const [, tk, sotto] of parti) {
+          for (const [campo, tk, sotto] of parti) {
             if (sotto) righe.push(`### ${sotto}`, '');
+            const nv = a.nuvole && a.nuvole[tk === 'temi' ? campo : tk];
+            if (nv && nv.length) righe.push(`Nuvola: ${elenco(nv)}`, '');
             for (const t of c[tk] || []) righe.push(`- ${t.tema} (${t.quanti})${t.citazione ? ` «${t.citazione}»` : ''}`);
             righe.push('');
           }

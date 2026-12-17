@@ -197,6 +197,9 @@ body.cr {
 .cs-nuvola li { font-weight: 600; color: var(--cr-inchiostro); white-space: nowrap; }
 .cs-nuvola li.forte { color: var(--cr-verde); }
 .cs-nuvola li.lieve { font-weight: 500; color: var(--cr-grigio); }
+/* Nuvole: una per parte, dentro le quattro colonne */
+.cs-nuvola.cs-nuvola--parte { flex: none; justify-content: flex-start; align-content: flex-start; gap: .25em .8em; max-width: none; margin: .45em 0 0; padding: .2em 0 .7em; border-top: 0; line-height: 1.15; }
+.cs-nuvola--parte li { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .cs-nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .cs .cs-firma { margin-top: 1.4em; color: var(--cr-grigio); font-size: .8em; }
 .cs .cs-errore { margin-top: 1.2em; padding-left: .8em; border-left: 3px solid var(--cr-rosso); }
