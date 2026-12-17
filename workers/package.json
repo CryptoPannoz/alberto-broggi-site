@@ -4,6 +4,7 @@
   "description": "Dipendenze dei Worker di bebroggi.it (il PDF della copia firmata dei preventivi)",
   "type": "module",
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
     "@cloudflare/puppeteer": "^2.0.1"
   }
 }

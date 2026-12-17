@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>CRM review — Noura</title>
+  <meta name="description" content="Le risposte anonime dei trainer di Noura sul CRM." />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="theme-color" content="#f0f1ed" />
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://bebroggi-preventivi.bebroggi.workers.dev" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/crm-review.css" />
+  <script src="/assets/crm-review.js" defer></script>
+  <!-- GoatCounter (statistiche anonime, senza cookie): bebroggi.goatcounter.com -->
+  <script data-goatcounter="https://bebroggi.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
+</head>
+<!-- CRM review di Noura: i trainer scrivono da qui, anonimi. Lo schermo della sala sta in /noura/. -->
+<body class="cr">
+  <main class="cr-main" id="main">
+    <header class="cr-testa">
+      <p class="cr-chi">Noura · incontro del 17 dicembre</p>
+      <h1>Cosa ne pensate del CRM</h1>
+      <p class="cr-intro">È anonimo: non chiediamo il nome e non salviamo da dove scrivete. Bastano poche parole.</p>
+    </header>
+
+    <p class="cr-rete" id="cr-rete" role="status" hidden>Connessione assente: la pagina riprova da sola.</p>
+
+    <section class="cr-v" id="v-carica" aria-live="polite">
+      <p class="cr-attesa">Un attimo…</p>
+    </section>
+
+    <section class="cr-v" id="v-attesa" hidden>
+      <h2>La raccolta non è ancora aperta</h2>
+      <p>Tenete aperta questa pagina: parte da sola quando Alberto la apre.</p>
+    </section>
+
+    <form class="cr-v cr-form" id="v-scrivi" novalidate hidden>
+      <div class="cr-campo">
+        <label for="f-funziona"><span class="cr-n">1</span>Cosa funziona</label>
+        <p class="cr-aiuto" id="a-funziona">Quello che usate volentieri, che vi fa risparmiare tempo.</p>
+        <textarea id="f-funziona" name="funziona" rows="3" maxlength="2000" aria-describedby="a-funziona"></textarea>
+      </div>
+      <div class="cr-campo">
+        <label for="f-migliorare"><span class="cr-n">2</span>Cosa va migliorato o aggiunto</label>
+        <p class="cr-aiuto" id="a-migliorare">Quello che è lento, scomodo, o che manca.</p>
+        <textarea id="f-migliorare" name="migliorare" rows="3" maxlength="2000" aria-describedby="a-migliorare"></textarea>
+      </div>
+      <div class="cr-campo">
+        <label for="f-serve"><span class="cr-n">3</span>Cosa vi serve per lasciare Numbers</label>
+        <p class="cr-aiuto" id="a-serve">Una funzione, un’abitudine, l’iPad, la rete in sala.</p>
+        <textarea id="f-serve" name="serve" rows="3" maxlength="2000" aria-describedby="a-serve"></textarea>
+      </div>
+      <div class="cr-campo">
+        <label for="f-commento"><span class="cr-n">4</span>Commento libero</label>
+        <p class="cr-aiuto" id="a-commento">Tutto il resto.</p>
+        <textarea id="f-commento" name="commento" rows="3" maxlength="2000" aria-describedby="a-commento"></textarea>
+      </div>
+      <p class="cr-nota">Niente nomi di clienti né dati di salute. Le risposte le legge anche un’IA (Claude), per raggrupparle.</p>
+      <p class="cr-err" id="e-scrivi" role="alert"></p>
+      <button class="cr-btn" type="submit" id="b-invia">Invia</button>
+    </form>
+
+    <section class="cr-v" id="v-inviato" hidden>
+      <h2>Inviato, grazie</h2>
+      <p>Se vi viene in mente altro, potete scrivere ancora finché la raccolta è aperta.</p>
+      <button class="cr-btn cr-btn--chiaro" type="button" id="b-ancora">Scrivi un’altra risposta</button>
+    </section>
+
+    <section class="cr-v" id="v-schermo" hidden>
+      <h2>La raccolta è chiusa</h2>
+      <p>Guardate lo schermo.</p>
+      <p class="cr-nota" id="schermo-bozza" hidden>Avevate una risposta non inviata: se volete, chiedete ad Alberto un minuto in più.</p>
+    </section>
+
+    <form class="cr-v cr-form" id="v-vota" novalidate hidden>
+      <h2>Le cose da fare per prime</h2>
+      <p>Sceglietene fino a tre.</p>
+      <fieldset class="cr-scelte">
+        <legend class="cr-nascosto">Proposte</legend>
+        <div id="vota-lista"></div>
+      </fieldset>
+      <p class="cr-conto" id="vota-conto" aria-live="polite"></p>
+      <p class="cr-err" id="e-vota" role="alert"></p>
+      <button class="cr-btn" type="submit" id="b-vota">Vota</button>
+    </form>
+
+    <section class="cr-v" id="v-votato" hidden>
+      <h2>Voto inviato</h2>
+      <p>Potete cambiarlo finché il voto è aperto.</p>
+      <button class="cr-btn cr-btn--chiaro" type="button" id="b-cambia">Cambia il voto</button>
+    </section>
+
+    <section class="cr-v cr-recap" id="v-recap" hidden></section>
+  </main>
+</body>
+</html>

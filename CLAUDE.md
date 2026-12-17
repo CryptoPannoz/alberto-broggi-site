@@ -28,6 +28,14 @@ Slide da mostrare a un cliente, con password (es. `/noura/`, incontro con i trai
 - **Slide** in `_privato/presentazioni/<slug>.html` (gitignored): ogni `<section>` è una slide, il suo `<aside>` sono le note; classi e palette in fondo a `presentazione.css`. Dati in `<slug>.json` con `tipo: "presentazione"` e **`valido_fino` nel passato**, così il Worker non accetta firme.
 - **Nessun Worker nuovo**: usa `bebroggi-preventivi` (KV `doc:<slug>`, password `PASS_<SLUG>`). Si carica con `node tools/preventivo-kv.mjs _privato/presentazioni/<slug>` e il comando che stampa; dopo il primo caricamento il Worker può metterci un minuto a vederlo.
 
+## CRM review di Noura (dal 17/12/2026) — bebroggi.it/crm/ e lo schermo in /noura/
+Raccolta anonima in sala: i trainer scrivono dal telefono, Alberto guida dallo schermo, Claude raggruppa, poi si vota.
+- **Telefono** `crm/index.html` (pubblica, `noindex`), logica `assets/crm-review.js`: quattro domande (funziona, da migliorare, serve per lasciare Numbers, commento), voto fino a tre proposte, recap. Bozza e numero a caso del telefono (solo per il voto) in `localStorage`.
+- **Schermo della sala** in `/noura/` → menu → «CRM review» (`#sala`), logica `assets/crm-sala.js`, stile `assets/crm-review.css`. Un pulsante porta avanti l'incontro: apri la raccolta → chiudi → analizza con l'IA → apri il voto → chiudi. «Nuova sessione» riparte da zero (le prove restano nella sessione vecchia). Le risposte si mostrano mescolate colonna per colonna.
+- **Worker**: le rotte `/api/crm/*` stanno nel Worker dei preventivi (`workers/crm-review.js`, importato da `preventivi.js`); lo schermo usa il token di `/noura/` (stessa password). Database **D1** `bebroggi-crm-review` (binding `CRM`, schema in `workers/crm-review.sql`): niente nomi, IP o orari.
+- **IA**: `claude-opus-5-5` con output in JSON (temi, citazioni, proposte), segreto `ANTHROPIC_API_KEY` del Worker (`npx wrangler@4 secret put ANTHROPIC_API_KEY --config wrangler.preventivi.jsonc`, lo mette Alberto). Senza chiave lo schermo lo dice e il resto funziona.
+- **Prova in locale**: `npx wrangler@4 dev --local --port 8787 --config wrangler.preventivi.jsonc --var SESSION_KEY:… --var PASS_NOURA:…` e le pagine con `?api=http://localhost:8787/api`.
+
 ## Questionari privati (dal 5/12/2026) — bebroggi.it/<cliente>/
 Questionari per i clienti, con password e risposte salvate mentre scrivono (es. `/stellaimmobiliare/`).
 - **Pagina** `<cliente>/index.html`, stile e logica in `assets/questionario.{css,js}`. Domande in `_privato/questionari/<slug>.json` (gitignored), da caricare nel KV dopo ogni modifica (comando in `wrangler.questionari.jsonc`).

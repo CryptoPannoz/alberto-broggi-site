@@ -1,7 +1,7 @@
 // Worker dei preventivi privati (bebroggi.it/<codice>/): workers/preventivi.js
 // Deploy:     (cd workers && npm ci) && npx wrangler@4 deploy --config wrangler.preventivi.jsonc
 // Preventivo: node tools/preventivo-kv.mjs _privato/preventivi/<slug>  (poi il comando che stampa)
-// Segreti:    SESSION_KEY, MAIL_URL, MAIL_KEY e PASS_<SLUG> con `wrangler secret put`, mai nei file.
+// Segreti:    SESSION_KEY, MAIL_URL, MAIL_KEY, PASS_<SLUG> e ANTHROPIC_API_KEY (CRM review) con `wrangler secret put`, mai nei file.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "bebroggi-preventivi",
@@ -11,6 +11,14 @@
   "compatibility_flags": ["nodejs_compat"],
   "browser": { "binding": "BROWSER" },
   "workers_dev": true,
+  // CRM review di Noura (bebroggi.it/crm/): schema in workers/crm-review.sql
+  "d1_databases": [
+    {
+      "binding": "CRM",
+      "database_name": "bebroggi-crm-review",
+      "database_id": "2b2ada05-8022-416f-a731-922c1d57dc43"
+    }
+  ],
   "kv_namespaces": [
     {
       "binding": "P",

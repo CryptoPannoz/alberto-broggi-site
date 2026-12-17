@@ -3,7 +3,10 @@
    chiave doc:<slug> nel KV) solo con la password, come il testo di un preventivo. Il documento nel KV
    ha valido_fino nel passato, così il Worker non accetta firme. La pagina mostra una slide alla volta,
    scalata sullo schermo: frecce o tocco per sfogliare, il dito di lato, N per le note di chi parla,
-   F per lo schermo intero. Ogni <section> dell'HTML è una slide; il suo <aside> sono le note. */
+   F per lo schermo intero. Ogni <section> dell'HTML è una slide; il suo <aside> sono le note.
+   Se la pagina ha un menu (#pr-hub, come /noura/), dopo la password si apre il menu: 1 le slide,
+   2 la CRM review (crm-sala.js, che parla con questo script con gli eventi pr:apri-sala, pr:chiudi-sala,
+   pr:menu e pr:esci). Indirizzi: #3 apre la terza slide, #sala lo schermo della CRM review. */
 (() => {
   'use strict';
 
@@ -31,7 +34,8 @@
   const ui = {
     gate: $('#gate'), form: $('#gate-form'), pw: $('#gate-pw'), eye: $('#gate-eye'), err: $('#gate-err'), go: $('#gate-go'),
     deck: $('#pr-deck'), stage: $('#pr-stage'), frame: $('#pr-frame'), notes: $('#pr-notes'), notesText: $('#pr-notes-text'),
-    prev: $('#pr-prev'), next: $('#pr-next'), count: $('#pr-count'), notesBtn: $('#pr-notes-btn'), full: $('#pr-full'), out: $('#pr-out')
+    prev: $('#pr-prev'), next: $('#pr-next'), count: $('#pr-count'), notesBtn: $('#pr-notes-btn'), full: $('#pr-full'), out: $('#pr-out'),
+    hub: $('#pr-hub'), hubOut: $('#pr-hub-out')
   };
   const titoloPagina = d.title;
 
@@ -58,8 +62,15 @@
 
   /* ─── Accesso ─── */
 
-  function mostraGate(msg) {
+  function nascondiTutto() {
+    ui.gate.hidden = true;
     ui.deck.hidden = true;
+    if (ui.hub) ui.hub.hidden = true;
+    d.dispatchEvent(new CustomEvent('pr:chiudi-sala'));
+  }
+
+  function mostraGate(msg) {
+    nascondiTutto();
     ui.gate.hidden = false;
     ui.err.textContent = msg || '';
     ui.go.disabled = false;
@@ -116,7 +127,7 @@
     }
   }
 
-  ui.out.addEventListener('click', () => {
+  function esci() {
     if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
     store.del(KEY);
     token = null;
@@ -125,7 +136,54 @@
     history.replaceState(null, '', location.pathname + location.search);
     mostraGate();
     ui.pw.focus();
+  }
+
+  // Con il menu, «Menu» nelle slide torna al menu; senza, «Esci» chiude.
+  ui.out.addEventListener('click', () => {
+    if (!ui.hub) return esci();
+    if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+    mostraHub();
   });
+  if (ui.hubOut) ui.hubOut.addEventListener('click', esci);
+  d.addEventListener('pr:esci', esci);
+  d.addEventListener('pr:menu', () => mostraHub());
+
+  /* ─── Menu ─── */
+
+  function mostraHub() {
+    nascondiTutto();
+    ui.hub.hidden = false;
+    history.replaceState(null, '', location.pathname + location.search);
+    const primo = ui.hub.querySelector('[data-apri]');
+    if (primo) primo.focus({ preventScroll: true, focusVisible: false });
+  }
+
+  function mostraDeck(i) {
+    nascondiTutto();
+    ui.deck.hidden = false;
+    vai(i);
+    adatta();
+    ui.stage.focus({ preventScroll: true, focusVisible: false }); // le frecce funzionano subito, senza riquadro
+  }
+
+  function mostraSala() {
+    nascondiTutto();
+    history.replaceState(null, '', `${location.pathname}${location.search}#sala`);
+    d.dispatchEvent(new CustomEvent('pr:apri-sala'));
+  }
+
+  function instrada() {
+    if (!ui.hub) return mostraDeck(daHash());
+    if (location.hash === '#sala') return mostraSala();
+    if (/^#\d+$/.test(location.hash)) return mostraDeck(daHash());
+    mostraHub();
+  }
+
+  if (ui.hub) {
+    for (const b of ui.hub.querySelectorAll('[data-apri]')) {
+      b.addEventListener('click', () => (b.dataset.apri === 'sala' ? mostraSala() : mostraDeck(cur)));
+    }
+  }
 
   /* ─── Slide ─── */
 
@@ -145,11 +203,7 @@
     });
     ui.frame.replaceChildren(...slides.map((s) => s.el));
     if (doc.titolo) d.title = `${doc.titolo} — Alberto Broggi`;
-    ui.gate.hidden = true;
-    ui.deck.hidden = false;
-    vai(daHash(), false);
-    adatta();
-    ui.stage.focus({ preventScroll: true, focusVisible: false }); // le frecce funzionano subito, senza riquadro
+    instrada();
   }
 
   const daHash = () => {
@@ -199,7 +253,11 @@
   ui.next.addEventListener('click', () => vai(cur + 1));
   ui.notesBtn.addEventListener('click', note);
   ui.full.addEventListener('click', schermo);
-  addEventListener('hashchange', () => vai(daHash(), false));
+  addEventListener('hashchange', () => {
+    if (!slides.length) return;
+    if (!ui.deck.hidden && /^#\d+$/.test(location.hash)) vai(daHash(), false);
+    else instrada();
+  });
 
   d.addEventListener('keydown', (e) => {
     if (ui.deck.hidden || e.metaKey || e.ctrlKey || e.altKey) return;

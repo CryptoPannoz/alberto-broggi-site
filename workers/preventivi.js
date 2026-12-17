@@ -13,8 +13,10 @@
 // Segreti (wrangler secret put, mai nei file): SESSION_KEY, MAIL_URL, MAIL_KEY, PASS_<SLUG> (es. PASS_NOU002).
 // BROWSER (Browser Run di Cloudflare): stampa in PDF la copia firmata da allegare alle email; se non riesce,
 // si allega la copia in HTML, così le email partono comunque.
+// /api/crm/...: la CRM review di Noura (bebroggi.it/crm/), in workers/crm-review.js, con il suo database D1.
 
 import puppeteer from '@cloudflare/puppeteer';
+import { crmReview } from './crm-review.js';
 
 const ORIGINS = new Set(['https://bebroggi.it', 'https://www.bebroggi.it']);
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1):\d{2,5}$/; // anteprima in locale
@@ -300,6 +302,9 @@ export default {
         return reply({ error: 'bad_json' }, 400, h);
       }
     }
+
+    // /api/crm/... la CRM review di Noura (workers/crm-review.js)
+    if (parts[1] === 'crm') return crmReview({ request, env, parts, body: body || {}, h, reply, tokenOk });
 
     // POST /api/login  { doc, password }
     if (parts[1] === 'login' && request.method === 'POST') {
