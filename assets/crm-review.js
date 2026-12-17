@@ -1,8 +1,8 @@
 /* CRM review di Noura, la pagina dei trainer (bebroggi.it/crm/).
-   La pagina chiede al Worker la fase ogni pochi secondi e mostra quello che serve: le quattro domande
-   (le prime tre in due parti, aperte da subito fino al voto), il voto, il recap. Le risposte sono anonime: niente nomi, niente account.
-   Le risposte sono elenchi di punti, restano sul telefono e si modificano fino al voto («Modifica le risposte»). Il numero a caso del telefono serve solo a non votare due volte
-   e a chiudere il voto quando hanno votato tutti quelli che hanno scritto: non è legato alle risposte. */
+   La pagina chiede al Worker la fase ogni pochi secondi e mostra le quattro domande (le prime tre in due parti, aperte
+   da subito). Dal 17/12 niente voto né recap sul telefono. Le risposte sono anonime: niente nomi, niente account.
+   Le risposte sono elenchi di punti, restano sul telefono e si modificano finché la sessione è aperta («Modifica le
+   risposte»). Il numero a caso del telefono non è legato alle risposte. */
 (() => {
   'use strict';
 
@@ -15,7 +15,6 @@
   const d = document;
   const $ = (s) => d.querySelector(s);
   const CAMPI = ['funziona', 'non_funziona', 'aggiungere', 'togliere', 'programmi', 'serve', 'commento'];
-  const MAX_SCELTE = 3;
   const OGNI = 4000;
 
   const store = {
@@ -25,20 +24,17 @@
   };
   const json = (k) => { try { return JSON.parse(store.get(k) || 'null'); } catch { return null; } };
 
-  const viste = ['carica', 'attesa', 'scrivi', 'inviato', 'schermo', 'vota', 'votato', 'recap'];
+  const viste = ['carica', 'attesa', 'scrivi', 'inviato', 'schermo'];
   const ui = Object.fromEntries(viste.map((v) => [v, $(`#v-${v}`)]));
   const rete = $('#cr-rete');
   const prova = $('#cr-prova');
 
-  let stato = null;       // { fase, sessione, proposte?, recap?, voti? }
+  let stato = null;       // { fase, sessione, prova }
   let firma = '';         // per non ridisegnare se non cambia niente
   let ancora = false;     // «Modifica le risposte»
-  let cambia = false;     // «Cambia il voto»
-  let proposteFirma = '';
 
   const kBozza = () => `crm:bozza:${stato.sessione}`;
   const kInviate = () => `crm:inviate:${stato.sessione}`;
-  const kVoto = () => `crm:voto:${stato.sessione}`;
 
   function dispositivo() {
     let id = store.get('crm:dispositivo');
@@ -76,7 +72,7 @@
     firma = f;
     stato = s;
     prova.hidden = !s.prova;
-    if (!prima || prima.sessione !== s.sessione) { ancora = false; cambia = false; }
+    if (!prima || prima.sessione !== s.sessione) ancora = false;
     disegna(prima);
   }
 
@@ -88,16 +84,7 @@
       if (ui.scrivi.hidden) riempiBozza();
       return mostra('scrivi');
     }
-    if (fase === 'votare' && stato.proposte) {
-      if (json(kVoto()) && !cambia) return mostra('votato');
-      preparaVoto();
-      return mostra('vota');
-    }
-    if (fase === 'recap' && stato.recap) {
-      recap();
-      return mostra('recap');
-    }
-    if (fase === 'schermo' || fase === 'votare' || fase === 'recap') {
+    if (fase === 'schermo' || fase === 'votare' || fase === 'recap') { // dal 17/12 niente voto: resta per le sessioni di prima
       const b = json(kBozza());
       const scritto = b && b.punti && CAMPI.some((k) => (b.punti[k] || []).length);
       $('#schermo-bozza').hidden = !(prima && prima.fase === 'scrivere' && scritto && !store.get(kInviate()));
@@ -276,7 +263,7 @@
   });
 
   const ERR = {
-    chiusa: 'Ora si vota.',
+    chiusa: 'La sessione è chiusa.',
     sessione: 'È partita una sessione nuova: invia di nuovo.',
     vuota: 'Aggiungi almeno un punto.',
     troppo_lungo: 'Troppi punti, o un punto troppo lungo.',
@@ -329,157 +316,6 @@
     apri('funziona');
     nuovo('funziona').focus();
   });
-
-  /* ─── Il voto ─── */
-
-  const scelte = () => [...ui.vota.querySelectorAll('input[name="scelta"]:checked')].map((i) => Number(i.value));
-
-  function preparaVoto() {
-    const f = JSON.stringify(stato.proposte);
-    if (f === proposteFirma) return contaScelte();
-    proposteFirma = f;
-    const gia = json(kVoto()) || [];
-    const lista = $('#vota-lista');
-    lista.replaceChildren(...stato.proposte.map((p) => {
-      const l = d.createElement('label');
-      l.className = 'cr-scelta';
-      const i = d.createElement('input');
-      i.type = 'checkbox';
-      i.name = 'scelta';
-      i.value = String(p.n);
-      i.checked = gia.includes(p.n);
-      const t = d.createElement('span');
-      const s = d.createElement('strong');
-      s.textContent = `${p.n}. ${p.titolo}`;
-      t.append(s);
-      l.append(i, t);
-      return l;
-    }));
-    contaScelte();
-  }
-
-  function contaScelte() {
-    const n = scelte().length;
-    $('#vota-conto').textContent = `${n} di ${MAX_SCELTE}`;
-    for (const i of ui.vota.querySelectorAll('input[name="scelta"]')) i.disabled = !i.checked && n >= MAX_SCELTE;
-    $('#b-vota').disabled = n === 0;
-  }
-  ui.vota.addEventListener('change', contaScelte);
-
-  ui.vota.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const s = scelte();
-    const err = $('#e-vota');
-    if (!s.length) return;
-    const btn = $('#b-vota');
-    btn.disabled = true;
-    err.textContent = '';
-    try {
-      const res = await fetch(`${API}/crm/voto`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessione: stato.sessione, dispositivo: dispositivo(), scelte: s })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok) {
-        store.set(kVoto(), JSON.stringify(s));
-        cambia = false;
-        mostra('votato');
-        $('#b-cambia').focus();
-      } else {
-        err.textContent = data.error === 'chiusa' ? 'Il voto è chiuso.' : (ERR[data.error] || 'Non riesco a inviare il voto: riprova.');
-        if (data.error === 'chiusa' || data.error === 'sessione') leggi();
-      }
-    } catch {
-      err.textContent = 'Connessione assente: riprova tra poco.';
-    }
-    btn.disabled = false;
-    if (!ui.votato.hidden) leggi();
-  });
-
-  $('#b-cambia').addEventListener('click', () => {
-    cambia = true;
-    proposteFirma = '';
-    preparaVoto();
-    mostra('vota');
-  });
-
-  /* ─── Recap ─── */
-
-  function el(tag, testo, cls) {
-    const e = d.createElement(tag);
-    if (testo !== undefined) e.textContent = testo;
-    if (cls) e.className = cls;
-    return e;
-  }
-
-  // La nuvola di parole: le più nominate al centro, la grandezza dice in quante risposte compaiono.
-  function nuvola(parole, cls) {
-    const ul = el('ul', undefined, cls);
-    ul.setAttribute('aria-label', 'Nuvola di parole: la grandezza dice in quante risposte compaiono');
-    const ord = [...(parole || [])].filter((p) => p && p.parola).sort((a, b) => b.quanti - a.quanti || a.parola.localeCompare(b.parola)).slice(0, 30);
-    if (!ord.length) return null;
-    const max = ord[0].quanti || 1;
-    const centro = [];
-    ord.forEach((p, i) => (i % 2 ? centro.push(p) : centro.unshift(p)));
-    for (const p of centro) {
-      const r = p.quanti / max;
-      const li = el('li', p.parola, r >= 0.6 ? 'forte' : (r <= 0.25 ? 'lieve' : ''));
-      li.style.fontSize = `${(0.95 + Math.sqrt(r) * 0.95).toFixed(2)}em`;
-      li.append(el('span', `, ${p.quanti}`, 'cr-nascosto'));
-      ul.append(li);
-    }
-    return ul;
-  }
-
-  const COLONNE = [
-    ['lavoro', 'Funziona e non funziona', [['funziona', 'Funziona'], ['non_funziona', 'Non funziona']]],
-    ['cambiare', 'Aggiungere e togliere', [['aggiungere', 'Da aggiungere'], ['togliere', 'Da togliere']]],
-    ['programmi', 'Programmi', [['come', 'Come li fate oggi'], ['serve', 'Per lasciare Numbers']]],
-    ['studio', 'Commenti liberi', [['temi', '']]]
-  ];
-
-  function recap() {
-    const r = stato.recap;
-    const conta = (stato.voti && stato.voti.conta) || {};
-    const out = [el('h2', 'Riepilogo'), el('p', r.sintesi, 'cr-sintesi')];
-    const n = nuvola(r.parole, 'cr-nuvola');
-    if (n) out.push(n);
-
-    const prop = [...(stato.proposte || [])].sort((a, b) => (conta[b.n] || 0) - (conta[a.n] || 0) || a.n - b.n);
-    if (prop.length) {
-      out.push(el('h2', 'Le cose da fare'));
-      const ol = el('ol');
-      for (const p of prop) {
-        const li = el('li');
-        const v = conta[p.n] || 0;
-        li.append(el('b', String(v)), el('span', p.titolo));
-        ol.append(li);
-      }
-      out.push(ol);
-    }
-
-    COLONNE.forEach(([k, titolo, parti], i) => {
-      const c = r[k];
-      if (!c) return;
-      const temi = parti.flatMap(([pk]) => c[pk] || []);
-      if (!temi.length) return;
-      out.push(el('h2', `${i + 1}. ${titolo}`));
-      for (const [pk, sotto] of parti) {
-        const lista = c[pk] || [];
-        if (!lista.length) continue;
-        if (sotto) out.push(el('h3', sotto));
-        const ul = el('ul');
-        for (const t of lista) {
-          const li = el('li');
-          li.append(el('b', String(t.quanti)), el('span', t.tema));
-          ul.append(li);
-        }
-        out.push(ul);
-      }
-    });
-    ui.recap.replaceChildren(...out);
-  }
 
   /* ─── Giro ─── */
 

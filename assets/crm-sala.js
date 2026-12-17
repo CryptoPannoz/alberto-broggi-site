@@ -1,8 +1,8 @@
 /* CRM review di Noura, lo schermo della sala: dentro bebroggi.it/noura/, dopo la password (presentazione.js).
    Si apre dal menu («CRM review») e chiede al Worker ogni 2,5 secondi risposte, analisi e voti.
    Le risposte arrivano da subito (chi scansiona il QR scrive); un pulsante solo: «Analizza con l’IA», poi «Analizza di
-   nuovo». Dal 17/12 niente voto (Alberto: il risultato sono le colonne). Le schede 1-4 (o i tasti 1-4): entrate,
-   risposte, una nuvola di parole per ogni parte delle domande, colonne. Le risposte si mostrano mescolate colonna per
+   nuovo». Dal 17/12 niente voto né nuvole (Alberto). Le schede 1-3 (o i tasti 1-3): entrate, risposte, sintesi (una
+   per ogni parte delle domande, scritta dall'IA, con i temi e quante persone li nominano). Le risposte si mostrano mescolate colonna per
    colonna, così non si leggono in fila quelle di una stessa persona. Le sessioni di prima, con il voto, si leggono
    nell'archivio.
    «Sessioni» apre l'archivio: niente si cancella, ogni sessione (anche di prova) si riapre in sola lettura e si scarica. */
@@ -30,13 +30,13 @@
     ['programmi', 'Programmi', [['programmi', 'come', 'Come li fanno oggi'], ['serve', 'serve', 'Per lasciare Numbers']]],
     ['studio', 'Commenti liberi', [['commento', 'temi', '']]]
   ];
-  const VISTE = { 1: 'entrate', 2: 'risposte', 3: 'nuvole', 4: 'colonne' };
+  const VISTE = { 1: 'entrate', 2: 'risposte', 3: 'sintesi' };
 
   const ui = {
     viste: [...sala.querySelectorAll('[data-vista]')],
     tabs: [...sala.querySelectorAll('[data-tab]')],
     n: $('#cs-n'), l: $('#cs-l'), prova: $('#cs-prova'),
-    risposte: $('#cs-risposte'), nuvole: $('#cs-nuvole'), colonne: $('#cs-colonne'),
+    risposte: $('#cs-risposte'), sintesi: $('#cs-sintesi'),
     stato: $('#cs-stato'), azione: $('#cs-azione'), grande: $('#cs-grande'), sessioni: $('#cs-sessioni'),
     full: $('#cs-full'), menu: $('#cs-menu'),
     dialogo: $('#cs-dialogo'), dialogoX: $('#cs-dialogo-x'), elenco: $('#cs-elenco'),
@@ -160,8 +160,7 @@
     sala.classList.toggle('cs--archivio', Boolean(archivio));
     disegnaAzione();
     disegnaRisposte();
-    disegnaNuvole();
-    disegnaColonne();
+    disegnaSintesi();
   }
 
   // «Simula» solo nelle sessioni di prova: 5 trainer finti scrivono.
@@ -206,31 +205,16 @@
       h.append(el('b', String(i + 1)), d.createTextNode(titolo), el('span', String(tutte.reduce((s, [, t]) => s + t.length, 0))));
       col.append(h);
       for (const [sotto, testi] of tutte) {
-        if (sotto) col.append(el('h4', `${sotto} · ${testi.length}`));
+        if (sotto) {
+          const h4 = el('h4', sotto);
+          h4.append(el('span', String(testi.length)));
+          col.append(h4);
+        }
         col.append(...testi.map((t) => el('p', t)));
       }
       return col;
     }));
     ui.risposte.replaceChildren(...testa, griglia);
-  }
-
-  // La nuvola di parole: le più nominate al centro, la grandezza dice in quante risposte compaiono.
-  function nuvola(parole, piccola) {
-    const ord = [...(parole || [])].filter((p) => p && p.parola).sort((a, b) => b.quanti - a.quanti || a.parola.localeCompare(b.parola)).slice(0, piccola ? 12 : 32);
-    if (!ord.length) return null;
-    const ul = el('ul', undefined, piccola ? 'cs-nuvola cs-nuvola--parte' : 'cs-nuvola');
-    ul.setAttribute('aria-label', 'Nuvola di parole: la grandezza dice in quante risposte compaiono');
-    const max = ord[0].quanti || 1;
-    const centro = [];
-    ord.forEach((p, i) => (i % 2 ? centro.push(p) : centro.unshift(p)));
-    for (const p of centro) {
-      const r = p.quanti / max;
-      const li = el('li', p.parola, r >= 0.6 ? 'forte' : (r <= 0.25 ? 'lieve' : ''));
-      li.style.fontSize = piccola ? `${(0.95 + Math.sqrt(r) * 0.8).toFixed(2)}em` : `${(1.15 + Math.sqrt(r) * 2.75).toFixed(2)}em`;
-      li.append(el('span', `, ${p.quanti}`, 'cs-nascosto'));
-      ul.append(li);
-    }
-    return ul;
   }
 
   function firmaIA(a) {
@@ -249,39 +233,14 @@
     return dove.replaceChildren(...out);
   }
 
-  // Una nuvola per ogni parte delle domande, nelle stesse quattro colonne delle Colonne. Le analisi di prima del 17/12
-  // hanno una nuvola sola (parole): si mostra quella.
-  function disegnaNuvole() {
+  // La sintesi: quattro colonne, e per ogni parte la sintesi dell'IA con sotto i temi e quante persone li nominano.
+  // Le analisi di prima del 17/12 pomeriggio non hanno le sintesi per parte: si vedono solo i temi.
+  function disegnaSintesi() {
     const a = dati.analisi;
     const out = [];
-    if (!a || analizzando) return senzaAnalisi(out, ui.nuvole);
+    if (!a || analizzando) return senzaAnalisi(out, ui.sintesi);
     if (erroreIA) out.push(el('p', erroreIA, 'cs-errore'));
-    if (!a.nuvole) {
-      const n = nuvola(a.parole);
-      out.push(n || el('p', '—', 'cs-vuoto'));
-      return ui.nuvole.replaceChildren(...out);
-    }
-    const griglia = el('div', undefined, 'cs-colonne');
-    griglia.append(...COLONNE.map(([, titolo, parti], i) => {
-      const col = el('div', undefined, 'cs-col');
-      const h = el('h3');
-      h.append(el('b', String(i + 1)), d.createTextNode(titolo));
-      col.append(h);
-      for (const [campo, tk, sotto] of parti) {
-        if (sotto) col.append(el('h4', sotto));
-        const n = nuvola(a.nuvole[tk === 'temi' ? campo : tk], true);
-        col.append(n || el('p', '—', 'cs-col__vuoto'));
-      }
-      return col;
-    }));
-    out.push(griglia);
-    ui.nuvole.replaceChildren(...out);
-  }
-
-  function disegnaColonne() {
-    const a = dati.analisi;
-    const out = [];
-    if (!a || analizzando) return senzaAnalisi(out, ui.colonne);
+    const sp = a.sintesi_parti || {};
     const griglia = el('div', undefined, 'cs-colonne');
     griglia.append(...COLONNE.map(([k, titolo, parti], i) => {
       const c = a[k] || {};
@@ -289,10 +248,12 @@
       const h = el('h3');
       h.append(el('b', String(i + 1)), d.createTextNode(titolo));
       col.append(h);
-      for (const [, tk, sotto] of parti) {
-        const temi = c[tk] || [];
+      for (const [campo, tk, sotto] of parti) {
         if (sotto) col.append(el('h4', sotto));
-        if (!temi.length) col.append(el('p', '—', 'cs-col__vuoto'));
+        const testo = sp[tk === 'temi' ? campo : tk];
+        const temi = c[tk] || [];
+        if (testo) col.append(el('p', testo, 'cs-parte'));
+        if (!testo && !temi.length) col.append(el('p', '—', 'cs-col__vuoto'));
         for (const t of temi) {
           const r = el('div', undefined, 'cs-tema');
           r.append(el('b', String(t.quanti)), el('strong', t.tema));
@@ -302,7 +263,7 @@
       return col;
     }));
     out.push(griglia);
-    ui.colonne.replaceChildren(...out);
+    ui.sintesi.replaceChildren(...out);
   }
 
   function nomeModello(m) {
@@ -346,7 +307,7 @@
   async function analizza() {
     analizzando = Date.now();
     erroreIA = '';
-    mostraVista('colonne');
+    mostraVista('sintesi');
     disegna();
     ui.caricaT.textContent = `Claude sta leggendo ${plur(dati.risposte.length, 'risposta', 'risposte')}`;
     ui.caricaB.style.width = '0%';
@@ -434,7 +395,7 @@
         archivio = s.id === attuale ? null : s.id;
         firma = '';
         erroreIA = '';
-        mostraVista(s.analisi ? 'colonne' : 'risposte');
+        mostraVista(s.analisi ? 'sintesi' : 'risposte');
         leggi();
       });
       const scaricaB = el('button', 'Scarica', 'cs-tasto');
@@ -493,8 +454,8 @@
           if (c.sintesi) righe.push(c.sintesi, '');
           for (const [campo, tk, sotto] of parti) {
             if (sotto) righe.push(`### ${sotto}`, '');
-            const nv = a.nuvole && a.nuvole[tk === 'temi' ? campo : tk];
-            if (nv && nv.length) righe.push(`Nuvola: ${elenco(nv)}`, '');
+            const sx = a.sintesi_parti && a.sintesi_parti[tk === 'temi' ? campo : tk];
+            if (sx) righe.push(sx, '');
             for (const t of c[tk] || []) righe.push(`- ${t.tema} (${t.quanti})${t.citazione ? ` «${t.citazione}»` : ''}`);
             righe.push('');
           }

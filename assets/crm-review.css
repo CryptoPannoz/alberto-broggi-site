@@ -186,7 +186,10 @@ body.cr {
 .cs-col h3 b { color: var(--cr-verde); }
 .cs-col h3 span { margin-left: auto; color: var(--cr-grigio); font-weight: 500; font-variant-numeric: tabular-nums; }
 .cs-col p { padding: .55em 0; border-bottom: 1px solid var(--cr-filo); font-size: .9em; white-space: pre-line; overflow-wrap: anywhere; }
-.cs-col h4 { margin-top: 1em; color: var(--cr-grigio); font-size: .8em; font-weight: 600; }
+.cs-col h4 { display: flex; align-items: baseline; gap: .5em; margin-top: 1.3em; padding-bottom: .3em; border-bottom: 1px solid var(--cr-inchiostro); color: var(--cr-inchiostro); font-size: 1.05em; font-weight: 700; }
+.cs-col h3 + h4 { margin-top: .8em; }
+.cs-col h4 span { margin-left: auto; color: var(--cr-grigio); font-weight: 500; font-variant-numeric: tabular-nums; }
+.cs-col .cs-parte { padding: .5em 0 .6em; border-bottom: 0; font-size: .95em; line-height: 1.4; white-space: normal; }
 .cs-col .cs-col__vuoto { padding: .35em 0; border-bottom: 0; color: var(--cr-grigio); font-size: .8em; }
 .cs-tema { display: grid; grid-template-columns: 1.6em 1fr; column-gap: .4em; padding: .5em 0; border-bottom: 1px solid var(--cr-filo); font-size: 1.1em; }
 .cs-tema b { color: var(--cr-verde); font-size: 1.15em; line-height: 1.15; font-variant-numeric: tabular-nums; }
