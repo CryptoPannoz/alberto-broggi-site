@@ -135,7 +135,7 @@
     scrivere: 'Raccolta aperta',
     schermo: 'Raccolta chiusa',
     votare: 'Voto aperto',
-    recap: 'Voto chiuso: i telefoni mostrano il riepilogo'
+    recap: 'Voto chiuso'
   };
 
   const quando = (iso) => {
@@ -149,14 +149,11 @@
     if (!dati) return;
     const n = dati.risposte.length;
     ui.n.textContent = String(n);
-    ui.l.textContent = `${n === 1 ? 'risposta' : 'risposte'}${dati.voti.partecipanti ? ` da ${plur(dati.voti.partecipanti, 'telefono', 'telefoni')}` : ''}`;
+    ui.l.textContent = n === 1 ? 'risposta' : 'risposte';
     ui.prova.hidden = !dati.prova;
-    const v = dati.voti;
     const pezzi = [];
     if (dati.prova) pezzi.push('Prova');
     pezzi.push(archivio ? `Sessione ${dati.sessione}, archivio` : (FASE[dati.fase] || ''));
-    pezzi.push(plur(n, 'risposta', 'risposte'));
-    if (['votare', 'recap', 'archivio'].includes(dati.fase) && dati.analisi) pezzi.push(`${plur(v.votanti, 'voto', 'voti')}`);
     ui.stato.textContent = pezzi.join(' · ');
     sala.classList.toggle('cs--archivio', Boolean(archivio));
     disegnaAzione();
@@ -188,7 +185,7 @@
   }
 
   function disegnaRisposte() {
-    const testa = [el('h2', 'Le vostre risposte', 'cs-titolo')];
+    const testa = [];
     if (!dati.risposte.length) testa.push(el('p', 'Ancora nessuna risposta.', 'cs-vuoto'));
     const griglia = el('div', undefined, 'cs-colonne');
     griglia.append(...COLONNE.map(([, titolo, parti], i) => {
@@ -220,36 +217,33 @@
       const li = el('li', p.parola, r >= 0.6 ? 'forte' : (r <= 0.25 ? 'lieve' : ''));
       li.style.fontSize = `${(1.15 + Math.sqrt(r) * 2.75).toFixed(2)}em`;
       li.append(el('span', `, ${p.quanti}`, 'cs-nascosto'));
-      li.title = plur(p.quanti, 'risposta', 'risposte');
       ul.append(li);
     }
     return ul;
   }
 
   function firmaIA(a) {
-    return el('p', `Riletto da ${nomeModello(a.modello)} su ${plur(a.lette, 'risposta anonima', 'risposte anonime')}. I numeri dicono in quante risposte compare il tema; la grandezza delle parole, quante le nominano.`, 'cs-firma');
+    return el('p', `${nomeModello(a.modello)} · ${plur(a.lette, 'risposta', 'risposte')}`, 'cs-firma');
   }
 
   function senzaAnalisi(out, dove) {
     if (analizzando) {
-      out.push(el('p', `Claude sta leggendo ${plur(dati.risposte.length, 'risposta', 'risposte')}…`, 'cs-vuoto'));
+      out.push(el('p', 'Claude sta leggendo…', 'cs-vuoto'));
       const sec = el('p', '', 'cs-firma');
       sec.dataset.secondi = '1';
       out.push(sec);
       return dove.replaceChildren(...out);
     }
     if (erroreIA) out.push(el('p', erroreIA, 'cs-errore'));
-    if (!dati.chiave && !archivio && !erroreIA) out.push(el('p', 'Manca la chiave dell’IA sul Worker (ANTHROPIC_API_KEY): l’analisi non può partire.', 'cs-errore'));
-    let testo = 'Ancora nessuna risposta da leggere.';
-    if (archivio && dati.risposte.length) testo = 'Questa sessione non è stata analizzata.';
-    else if (dati.risposte.length) testo = dati.fase === 'scrivere' ? 'Quando la raccolta è chiusa: «Analizza con l’IA».' : 'Per leggerle: «Analizza con l’IA», in basso a destra.';
+    if (!dati.chiave && !archivio && !erroreIA) out.push(el('p', 'Manca la chiave dell’IA.', 'cs-errore'));
+    const testo = dati.risposte.length ? 'Non ancora analizzate.' : 'Ancora nessuna risposta.';
     out.push(el('p', testo, 'cs-vuoto'));
     return dove.replaceChildren(...out);
   }
 
   function disegnaSintesi() {
     const a = dati.analisi;
-    const out = [el('h2', 'Cosa dicono le risposte', 'cs-titolo')];
+    const out = [];
     if (!a || analizzando) return senzaAnalisi(out, ui.sintesi);
     if (erroreIA) out.push(el('p', erroreIA, 'cs-errore'));
     out.push(el('p', a.sintesi, 'cs-sintesi'));
@@ -261,7 +255,7 @@
 
   function disegnaColonne() {
     const a = dati.analisi;
-    const out = [el('h2', 'Colonna per colonna', 'cs-titolo')];
+    const out = [];
     if (!a || analizzando) return senzaAnalisi(out, ui.colonne);
     const griglia = el('div', undefined, 'cs-colonne');
     griglia.append(...COLONNE.map(([k, titolo, parti], i) => {
@@ -270,23 +264,19 @@
       const h = el('h3');
       h.append(el('b', String(i + 1)), d.createTextNode(titolo));
       col.append(h);
-      if (c.sintesi) col.append(el('p', c.sintesi, 'cs-col__sintesi'));
       for (const [, tk, sotto] of parti) {
         const temi = c[tk] || [];
         if (sotto) col.append(el('h4', sotto));
-        if (!temi.length) col.append(el('p', 'Nessuno ha scritto qui.', 'cs-col__vuoto'));
+        if (!temi.length) col.append(el('p', '—', 'cs-col__vuoto'));
         for (const t of temi) {
           const r = el('div', undefined, 'cs-tema');
-          const testo = el('div');
-          testo.append(el('strong', t.tema));
-          if (t.citazione) testo.append(el('q', t.citazione));
-          r.append(el('b', String(t.quanti)), testo);
+          r.append(el('b', String(t.quanti)), el('strong', t.tema));
           col.append(r);
         }
       }
       return col;
     }));
-    out.push(griglia, firmaIA(a));
+    out.push(griglia);
     ui.colonne.replaceChildren(...out);
   }
 
@@ -300,21 +290,21 @@
     const a = dati.analisi;
     const out = [el('h2', 'Le cose da fare per prime', 'cs-titolo')];
     if (!a) {
-      out.push(el('p', 'Le proposte arrivano dall’analisi delle risposte.', 'cs-vuoto'));
+      out.push(el('p', 'Ancora nessuna proposta.', 'cs-vuoto'));
       return ui.voto.replaceChildren(...out);
     }
     const v = dati.voti;
     const conta = v.conta;
     const chiuso = dati.fase === 'recap' || dati.fase === 'archivio';
-    let sotto = 'Proposte nate dalle vostre risposte. Il voto si apre dallo schermo.';
+    let sotto = '';
     if (dati.fase === 'votare') {
       sotto = v.partecipanti
-        ? `Sceglietene fino a tre dal telefono · ${v.partecipantiVotanti} di ${v.partecipanti} hanno votato · si chiude da solo quando hanno votato tutti`
-        : `Sceglietene fino a tre dal telefono · ${plur(v.votanti, 'voto', 'voti')}`;
+        ? `Fino a tre dal telefono · ${v.partecipantiVotanti} di ${v.partecipanti} hanno votato`
+        : `Fino a tre dal telefono · ${plur(v.votanti, 'voto', 'voti')}`;
     } else if (chiuso) {
-      sotto = `Voto chiuso · ${v.votanti} ${v.votanti === 1 ? 'ha votato' : 'hanno votato'}`;
+      sotto = `${v.votanti} ${v.votanti === 1 ? 'ha votato' : 'hanno votato'}`;
     }
-    out.push(el('p', sotto, 'cs-sotto'));
+    if (sotto) out.push(el('p', sotto, 'cs-sotto'));
     const max = Math.max(1, ...Object.values(conta));
     let prop = a.proposte.map((p, i) => ({ ...p, n: i + 1, v: conta[i + 1] || 0 }));
     if (chiuso) prop = prop.sort((x, y) => y.v - x.v || x.n - y.n);
@@ -323,7 +313,7 @@
     for (const p of prop) {
       const li = el('li', undefined, `cs-proposta${chiuso && p.v > 0 && p.v >= soglia ? ' cs-prima' : ''}`);
       const mezzo = el('div');
-      mezzo.append(el('strong', p.titolo), el('small', p.perche));
+      mezzo.append(el('strong', p.titolo));
       const barra = el('div', undefined, 'cs-barra');
       const i = el('i');
       i.style.width = `${(p.v / max) * 100}%`;
@@ -351,12 +341,12 @@
   }
 
   const ERRORI_IA = {
-    manca_chiave: 'Manca la chiave dell’IA sul Worker (ANTHROPIC_API_KEY).',
-    chiave_non_valida: 'La chiave dell’IA non è valida.',
-    occupato: 'L’IA è occupata: riprovate tra un minuto.',
-    nessuna_risposta: 'Non ci sono risposte da leggere.',
-    ia_formato: 'L’IA ha risposto in un formato inatteso: riprovate.',
-    ia_incompleta: 'L’IA non ha completato la risposta: riprovate.'
+    manca_chiave: 'Manca la chiave dell’IA.',
+    chiave_non_valida: 'Chiave dell’IA non valida.',
+    occupato: 'IA occupata: riprova tra un minuto.',
+    nessuna_risposta: 'Nessuna risposta da leggere.',
+    ia_formato: 'Risposta dell’IA non valida: riprova.',
+    ia_incompleta: 'Risposta dell’IA incompleta: riprova.'
   };
 
   async function analizza() {
@@ -369,9 +359,9 @@
     }, 1000);
     try {
       const r = await api('/crm/sala/analizza', { method: 'POST', body: '{}' });
-      if (!r.ok) erroreIA = ERRORI_IA[r.data.error] || 'L’analisi non è riuscita: riprovate.';
+      if (!r.ok) erroreIA = ERRORI_IA[r.data.error] || 'Analisi non riuscita: riprova.';
     } catch {
-      erroreIA = 'Connessione assente durante l’analisi: riprovate.';
+      erroreIA = 'Connessione assente: riprova.';
     }
     clearInterval(sec);
     analizzando = 0;
@@ -407,7 +397,7 @@
   });
 
   ui.rifai.addEventListener('click', () => {
-    if (!analizzando && confirm('Rifare l’analisi? Quella di adesso resta salvata nell’archivio, ma sullo schermo compare la nuova.')) analizza();
+    if (!analizzando && confirm('Rifare l’analisi? Quella di adesso resta nell’archivio.')) analizza();
   });
 
   for (const t of ui.tabs) t.addEventListener('click', () => mostraVista(t.dataset.tab));
@@ -426,7 +416,7 @@
     if (!ui.dialogo.open) ui.dialogo.showModal();
     const r = await api('/crm/sala/sessioni').catch(() => null);
     if (!r || !r.ok) {
-      ui.elenco.replaceChildren(el('li', 'Non riesco a leggere le sessioni: riprovate.', 'cs-elenco__vuoto'));
+      ui.elenco.replaceChildren(el('li', 'Sessioni non disponibili: riprova.', 'cs-elenco__vuoto'));
       return;
     }
     const { attuale, sessioni } = r.data;
@@ -434,7 +424,7 @@
       const li = el('li');
       const testo = el('div');
       testo.append(el('strong', `Sessione ${s.id}${s.prova ? ' · prova' : ''}${s.id === attuale ? ' · in corso' : ''}`));
-      testo.append(el('span', [quando(s.creata), plur(s.risposte, 'risposta', 'risposte'), s.analisi ? 'analizzata' : 'non analizzata', plur(s.voti, 'voto', 'voti')].filter(Boolean).join(' · ')));
+      testo.append(el('span', [quando(s.creata), plur(s.risposte, 'risposta', 'risposte'), s.analisi ? 'analizzata' : '', s.voti ? plur(s.voti, 'voto', 'voti') : ''].filter(Boolean).join(' · ')));
       const apriB = el('button', s.id === attuale ? 'Mostra' : 'Apri', 'cs-tasto');
       apriB.type = 'button';
       apriB.addEventListener('click', () => {
@@ -460,7 +450,7 @@
   for (const b of ui.dialogo.querySelectorAll('[data-nuova]')) {
     b.addEventListener('click', async () => {
       const prova = b.dataset.nuova === 'prova';
-      if (!confirm(`Aprire una sessione nuova${prova ? ' di prova' : ''}? Quella di adesso resta salvata nell’archivio; i telefoni e lo schermo ripartono da zero.`)) return;
+      if (!confirm(`Aprire una sessione nuova${prova ? ' di prova' : ''}? Quella di adesso resta nell’archivio.`)) return;
       lavoro = true;
       try {
         await api('/crm/sala/fase', { method: 'POST', body: JSON.stringify({ nuova: true, prova }) });
@@ -523,7 +513,7 @@
       link.remove();
       setTimeout(() => URL.revokeObjectURL(link.href), 5000);
     } catch {
-      alert('Non riesco a scaricare la sessione: riprovate.');
+      alert('Download non riuscito: riprova.');
     }
     bottone.disabled = false;
   }

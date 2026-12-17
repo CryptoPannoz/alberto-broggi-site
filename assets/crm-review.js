@@ -194,9 +194,7 @@
       const t = d.createElement('span');
       const s = d.createElement('strong');
       s.textContent = `${p.n}. ${p.titolo}`;
-      const sp = d.createElement('span');
-      sp.textContent = p.perche;
-      t.append(s, sp);
+      t.append(s);
       l.append(i, t);
       return l;
     }));
@@ -205,7 +203,7 @@
 
   function contaScelte() {
     const n = scelte().length;
-    $('#vota-conto').textContent = `Scelte: ${n} di ${MAX_SCELTE}`;
+    $('#vota-conto').textContent = `${n} di ${MAX_SCELTE}`;
     for (const i of ui.vota.querySelectorAll('input[name="scelta"]')) i.disabled = !i.checked && n >= MAX_SCELTE;
     $('#b-vota').disabled = n === 0;
   }
@@ -272,7 +270,6 @@
       const li = el('li', p.parola, r >= 0.6 ? 'forte' : (r <= 0.25 ? 'lieve' : ''));
       li.style.fontSize = `${(0.95 + Math.sqrt(r) * 0.95).toFixed(2)}em`;
       li.append(el('span', `, ${p.quanti}`, 'cr-nascosto'));
-      li.title = `${p.quanti} ${p.quanti === 1 ? 'risposta' : 'risposte'}`;
       ul.append(li);
     }
     return ul;
@@ -288,7 +285,7 @@
   function recap() {
     const r = stato.recap;
     const conta = (stato.voti && stato.voti.conta) || {};
-    const out = [el('h2', 'Com’è andata'), el('p', r.sintesi, 'cr-sintesi')];
+    const out = [el('h2', 'Riepilogo'), el('p', r.sintesi, 'cr-sintesi')];
     const n = nuvola(r.parole, 'cr-nuvola');
     if (n) out.push(n);
 
@@ -299,9 +296,7 @@
       for (const p of prop) {
         const li = el('li');
         const v = conta[p.n] || 0;
-        const t = el('span', p.titolo);
-        t.append(el('small', `${v} ${v === 1 ? 'voto' : 'voti'}`));
-        li.append(el('b', String(v)), t);
+        li.append(el('b', String(v)), el('span', p.titolo));
         ol.append(li);
       }
       out.push(ol);
@@ -311,9 +306,8 @@
       const c = r[k];
       if (!c) return;
       const temi = parti.flatMap(([pk]) => c[pk] || []);
-      if (!temi.length && !c.sintesi) return;
+      if (!temi.length) return;
       out.push(el('h2', `${i + 1}. ${titolo}`));
-      if (c.sintesi) out.push(el('p', c.sintesi, 'cr-col-sintesi'));
       for (const [pk, sotto] of parti) {
         const lista = c[pk] || [];
         if (!lista.length) continue;
@@ -321,9 +315,7 @@
         const ul = el('ul');
         for (const t of lista) {
           const li = el('li');
-          const s = el('span', t.tema);
-          if (t.citazione) s.append(el('small', `«${t.citazione}»`));
-          li.append(el('b', String(t.quanti)), s);
+          li.append(el('b', String(t.quanti)), el('span', t.tema));
           ul.append(li);
         }
         out.push(ul);

@@ -24,38 +24,34 @@
   <main class="cr-main" id="main">
     <header class="cr-testa">
       <img class="cr-logo" src="/assets/img/noura-logo.svg" alt="Noura" width="126" height="17" />
-      <p class="cr-chi">Incontro con i trainer · 17 dicembre</p>
       <h1>Cosa ne pensi</h1>
-      <p class="cr-intro">Del CRM e dello studio. È anonimo: non chiediamo il nome e non salviamo da dove scrivi.</p>
+      <p class="cr-intro">Anonimo. Ogni domanda è facoltativa.</p>
     </header>
 
-    <p class="cr-prova" id="cr-prova" hidden>Sessione di prova: le risposte restano separate da quelle dell’incontro.</p>
-    <p class="cr-rete" id="cr-rete" role="status" hidden>Connessione assente: la pagina riprova da sola.</p>
+    <p class="cr-prova" id="cr-prova" hidden>Sessione di prova</p>
+    <p class="cr-rete" id="cr-rete" role="status" hidden>Connessione assente, riprovo.</p>
 
     <section class="cr-v" id="v-carica" aria-live="polite">
       <p class="cr-attesa">Un attimo…</p>
     </section>
 
     <section class="cr-v" id="v-attesa" hidden>
-      <h2>La raccolta non è ancora aperta</h2>
-      <p>Tieni aperta questa pagina: parte da sola quando Alberto la apre.</p>
+      <h2>Non ancora aperta</h2>
+      <p>Tieni la pagina aperta: parte da sola.</p>
     </section>
 
     <form class="cr-v cr-form" id="v-scrivi" novalidate hidden>
-      <p class="cr-guida">Scrivi quanto vuoi: più dettagli ci dai, più è facile sistemare le cose. Ogni domanda è facoltativa, e quello che scrivi resta su questo telefono finché non invii.</p>
-
       <fieldset class="cr-domanda" aria-describedby="a-1">
         <legend><span class="cr-n">1</span>Cosa funziona e cosa non funziona</legend>
-        <p class="cr-aiuto" id="a-1">Cosa ti è piaciuto e cosa no, nel lavoro di tutti i giorni con il CRM. Anche le cose piccole: un tasto scomodo, una schermata che ti fa risparmiare tempo.</p>
+        <p class="cr-aiuto" id="a-1">Cosa ti è piaciuto e cosa no. Anche le cose piccole: più dettagli, meglio è.</p>
         <label class="cr-sotto" for="f-funziona">Funziona</label>
         <textarea id="f-funziona" name="funziona" rows="4" maxlength="3000"></textarea>
         <label class="cr-sotto" for="f-non_funziona">Non funziona</label>
         <textarea id="f-non_funziona" name="non_funziona" rows="4" maxlength="3000"></textarea>
       </fieldset>
 
-      <fieldset class="cr-domanda" aria-describedby="a-2">
+      <fieldset class="cr-domanda">
         <legend><span class="cr-n">2</span>Cosa aggiungeresti, cosa toglieresti</legend>
-        <p class="cr-aiuto" id="a-2">Una funzione che manca, un passaggio di troppo, qualcosa che non usi mai.</p>
         <label class="cr-sotto" for="f-aggiungere">Aggiungerei</label>
         <textarea id="f-aggiungere" name="aggiungere" rows="4" maxlength="3000"></textarea>
         <label class="cr-sotto" for="f-togliere">Toglierei</label>
@@ -64,8 +60,8 @@
 
       <fieldset class="cr-domanda" aria-describedby="a-3">
         <legend><span class="cr-n">3</span>Programmi</legend>
-        <p class="cr-aiuto" id="a-3">Vogliamo tracciare i programmi nel CRM: è da lì che diamo a ogni cliente i progressi sul suo programma. Per farlo dobbiamo capire come lavori oggi.</p>
-        <label class="cr-sotto" for="f-programmi">Come fai i programmi oggi? Usi Numbers?</label>
+        <p class="cr-aiuto" id="a-3">Ci servono nel CRM per dare a ogni cliente i progressi sul suo programma.</p>
+        <label class="cr-sotto" for="f-programmi">Come li fai oggi?</label>
         <textarea id="f-programmi" name="programmi" rows="4" maxlength="3000"></textarea>
         <label class="cr-sotto" for="f-serve">Cosa ti serve per lasciare Numbers?</label>
         <textarea id="f-serve" name="serve" rows="4" maxlength="3000"></textarea>
@@ -73,31 +69,30 @@
 
       <fieldset class="cr-domanda" aria-describedby="a-4">
         <legend><span class="cr-n">4</span>Commenti liberi</legend>
-        <p class="cr-aiuto" id="a-4">Non solo il CRM: lo studio, gli spogliatoi, gli orari, l’organizzazione, quello che vuoi.</p>
+        <p class="cr-aiuto" id="a-4">Anche sullo studio: spogliatoi, orari, organizzazione.</p>
         <label class="cr-nascosto" for="f-commento">Commenti liberi</label>
         <textarea id="f-commento" name="commento" rows="5" maxlength="3000"></textarea>
       </fieldset>
 
-      <p class="cr-nota">Niente nomi di clienti o di colleghi, niente dati di salute. Le risposte le legge anche un’IA (Claude), per riassumerle.</p>
+      <p class="cr-nota">Niente nomi né dati di salute. Le risposte le riassume un’IA.</p>
       <p class="cr-err" id="e-scrivi" role="alert"></p>
       <button class="cr-btn" type="submit" id="b-invia">Invia</button>
     </form>
 
     <section class="cr-v" id="v-inviato" hidden>
       <h2>Inviato, grazie</h2>
-      <p>Se ti viene in mente altro, puoi scrivere ancora finché la raccolta è aperta.</p>
       <button class="cr-btn cr-btn--chiaro" type="button" id="b-ancora">Scrivi un’altra risposta</button>
     </section>
 
     <section class="cr-v" id="v-schermo" hidden>
       <h2>La raccolta è chiusa</h2>
       <p>Guarda lo schermo.</p>
-      <p class="cr-nota" id="schermo-bozza" hidden>Avevi una risposta non inviata: se vuoi, chiedi ad Alberto un minuto in più.</p>
+      <p class="cr-nota" id="schermo-bozza" hidden>La tua bozza non è stata inviata.</p>
     </section>
 
     <form class="cr-v cr-form" id="v-vota" novalidate hidden>
       <h2>Le cose da fare per prime</h2>
-      <p>Scegline fino a tre, poi «Vota». Il voto si chiude da solo quando hanno votato tutti.</p>
+      <p>Scegline fino a tre.</p>
       <fieldset class="cr-scelte">
         <legend class="cr-nascosto">Proposte</legend>
         <div id="vota-lista"></div>
@@ -109,7 +104,7 @@
 
     <section class="cr-v" id="v-votato" hidden>
       <h2>Voto inviato</h2>
-      <p>Puoi cambiarlo finché il voto è aperto. Quando hanno votato tutti, qui compare il riepilogo.</p>
+      <p>Il riepilogo arriva qui quando hanno votato tutti.</p>
       <button class="cr-btn cr-btn--chiaro" type="button" id="b-cambia">Cambia il voto</button>
     </section>
 
