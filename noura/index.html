@@ -124,6 +124,13 @@
         <section class="cs-v" data-vista="sintesi" aria-label="Sintesi" id="cs-sintesi" hidden></section>
         <section class="cs-v" data-vista="colonne" aria-label="Colonne" id="cs-colonne" hidden></section>
         <section class="cs-v" data-vista="voto" aria-label="Voto" id="cs-voto" hidden></section>
+        <div class="cs-carica" id="cs-carica" hidden>
+          <img class="cs-carica__logo" src="/assets/img/noura-logo-lime.svg" alt="Noura" width="126" height="17" />
+          <div class="cs-carica__anello" aria-hidden="true"></div>
+          <p class="cs-carica__testo" id="cs-carica-t" role="status">Claude sta leggendo le risposte</p>
+          <div class="cs-carica__barra" aria-hidden="true"><i id="cs-carica-b"></i></div>
+          <p class="cs-carica__sec" id="cs-carica-s" aria-hidden="true"></p>
+        </div>
       </div>
       <nav class="pr-bar cs-bar" aria-label="Comandi della CRM review">
         <div class="cs-tabs">
@@ -137,6 +144,7 @@
         <span class="pr-spazio"></span>
         <button class="pr-btn cs-primo" type="button" id="cs-azione">Analizza con l’IA</button>
         <button class="pr-btn" type="button" id="cs-rifai" hidden>Analizza di nuovo</button>
+        <button class="pr-btn" type="button" id="cs-simula" hidden>Simula 5 trainer</button>
         <button class="pr-btn" type="button" id="cs-sessioni" aria-haspopup="dialog">Sessioni</button>
         <button class="pr-btn pr-largo" type="button" id="cs-full" aria-pressed="false">Schermo intero</button>
         <button class="pr-btn" type="button" id="cs-menu">Menu</button>

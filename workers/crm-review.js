@@ -11,6 +11,7 @@
 // Segreto: ANTHROPIC_API_KEY (wrangler secret put, mai nei file). Senza, l'analisi risponde «manca_chiave».
 
 import Anthropic from '@anthropic-ai/sdk';
+import { SIMULATI } from './crm-review-simula.js';
 
 const ADMIN_DOC = 'noura'; // la password di bebroggi.it/noura/ apre anche lo schermo della sala
 const FASI = new Set(['scrivere', 'votare', 'recap']);
@@ -270,6 +271,14 @@ async function analizza(env, sessione) {
 
 /* ─── Le rotte: /api/crm/... ─── */
 
+// Quando ha votato ogni telefono che ha scritto, il voto si chiude da solo e i telefoni passano al recap.
+async function chiudiSeHannoVotatoTutti(env, sessione) {
+  const v = await votiDi(env, sessione);
+  if (!(v.partecipanti > 0 && v.partecipantiVotanti >= v.partecipanti)) return false;
+  const r = await env.CRM.prepare("UPDATE stato SET fase = 'recap' WHERE id = 1 AND fase = 'votare' AND sessione = ?").bind(sessione).run();
+  return Boolean(r.meta && r.meta.changes);
+}
+
 export async function crmReview({ request, env, parts, body, h, reply, tokenOk }) {
   if (!env.CRM) return reply({ error: 'non_configurato' }, 503, h);
   const metodo = request.method;
@@ -319,14 +328,7 @@ export async function crmReview({ request, env, parts, body, h, reply, tokenOk }
     if (await troppi(env, request)) return reply({ error: 'too_many' }, 429, h);
     await env.CRM.prepare('INSERT OR REPLACE INTO voti (sessione, dispositivo, scelte) VALUES (?, ?, ?)')
       .bind(s.sessione, dispositivo, JSON.stringify(scelte.sort((x, y) => x - y))).run();
-    // Quando ha votato ogni telefono che ha scritto, il voto si chiude da solo e i telefoni passano al recap.
-    const v = await votiDi(env, s.sessione);
-    let chiuso = false;
-    if (v.partecipanti > 0 && v.partecipantiVotanti >= v.partecipanti) {
-      const r = await env.CRM.prepare("UPDATE stato SET fase = 'recap' WHERE id = 1 AND fase = 'votare' AND sessione = ?").bind(s.sessione).run();
-      chiuso = Boolean(r.meta && r.meta.changes);
-    }
-    return reply({ ok: true, chiuso }, 200, h);
+    return reply({ ok: true, chiuso: await chiudiSeHannoVotatoTutti(env, s.sessione) }, 200, h);
   }
 
   // Lo schermo della sala: solo con il token di bebroggi.it/noura/.
@@ -372,6 +374,35 @@ export async function crmReview({ request, env, parts, body, h, reply, tokenOk }
       }
       await env.CRM.prepare('UPDATE stato SET fase = ? WHERE id = 1').bind(fase).run();
       return reply(await stato(env), 200, h);
+    }
+
+    // POST /api/crm/sala/simula → solo nelle sessioni di prova: i 5 trainer finti scrivono (fase scrivere) o votano
+    if (parts[3] === 'simula' && metodo === 'POST') {
+      if (!(await sessioneDi(env, s.sessione)).prova) return reply({ error: 'non_prova' }, 409, h);
+      const ids = SIMULATI.map((t) => t.dispositivo);
+      if (s.fase === 'scrivere') {
+        const gia = await env.CRM.prepare(`SELECT COUNT(*) AS n FROM partecipanti WHERE sessione = ? AND dispositivo IN (${ids.map(() => '?').join(', ')})`)
+          .bind(s.sessione, ...ids).first();
+        if (gia && gia.n) return reply({ error: 'gia_simulato' }, 409, h);
+        await env.CRM.batch(SIMULATI.flatMap((t) => [
+          env.CRM.prepare(`INSERT INTO risposte (sessione, ${CAMPI.join(', ')}) VALUES (?, ${CAMPI.map(() => '?').join(', ')})`)
+            .bind(s.sessione, ...CAMPI.map((k) => pulito(t[k]))),
+          env.CRM.prepare('INSERT OR IGNORE INTO partecipanti (sessione, dispositivo) VALUES (?, ?)').bind(s.sessione, t.dispositivo)
+        ]));
+        return reply({ ok: true, risposte: SIMULATI.length }, 200, h);
+      }
+      if (s.fase === 'votare') {
+        const a = await analisiDi(env, s.sessione);
+        if (!a) return reply({ error: 'senza_analisi' }, 409, h);
+        const n = a.proposte.length;
+        await env.CRM.batch(SIMULATI.map((t, i) => {
+          const scelte = [...new Set([1, 1 + ((i + 1) % n), 1 + ((i * 2 + 2) % n)])].slice(0, MAX_SCELTE).sort((x, y) => x - y);
+          return env.CRM.prepare('INSERT OR REPLACE INTO voti (sessione, dispositivo, scelte) VALUES (?, ?, ?)')
+            .bind(s.sessione, t.dispositivo, JSON.stringify(scelte));
+        }));
+        return reply({ ok: true, chiuso: await chiudiSeHannoVotatoTutti(env, s.sessione) }, 200, h);
+      }
+      return reply({ error: 'fase' }, 409, h);
     }
 
     // POST /api/crm/sala/analizza → l'IA rilegge le risposte della sessione in corso

@@ -38,7 +38,9 @@
     risposte: $('#cs-risposte'), sintesi: $('#cs-sintesi'), colonne: $('#cs-colonne'), voto: $('#cs-voto'),
     stato: $('#cs-stato'), azione: $('#cs-azione'), rifai: $('#cs-rifai'), sessioni: $('#cs-sessioni'),
     full: $('#cs-full'), menu: $('#cs-menu'),
-    dialogo: $('#cs-dialogo'), dialogoX: $('#cs-dialogo-x'), elenco: $('#cs-elenco')
+    dialogo: $('#cs-dialogo'), dialogoX: $('#cs-dialogo-x'), elenco: $('#cs-elenco'),
+    simula: $('#cs-simula'),
+    carica: $('#cs-carica'), caricaT: $('#cs-carica-t'), caricaB: $('#cs-carica-b'), caricaS: $('#cs-carica-s')
   };
 
   let dati = null;
@@ -49,6 +51,7 @@
   let analizzando = 0;    // ora d'inizio dell'analisi in corso
   let erroreIA = '';
   let archivio = null;    // numero della sessione dell'archivio aperta in sola lettura, o null
+  const simulato = new Set(); // «sessione:fase» già simulati da questo schermo
 
   async function api(path, opts = {}) {
     const res = await fetch(API + path, {
@@ -161,7 +164,16 @@
     disegnaVoto();
   }
 
+  // «Simula» solo nelle sessioni di prova: 5 trainer finti scrivono, poi votano.
+  function disegnaSimula() {
+    const f = dati.fase;
+    const puo = f === 'scrivere' || (f === 'votare' && dati.analisi);
+    ui.simula.hidden = !(dati.prova && !archivio && !analizzando && puo && !simulato.has(`${dati.sessione}:${f}`));
+    ui.simula.textContent = f === 'votare' ? 'Simula 5 voti' : 'Simula 5 trainer';
+  }
+
   function disegnaAzione() {
+    disegnaSimula();
     if (archivio) {
       ui.azione.textContent = 'Torna alla sessione in corso';
       ui.azione.disabled = false;
@@ -228,9 +240,6 @@
   function senzaAnalisi(out, dove) {
     if (analizzando) {
       out.push(el('p', 'Claude sta leggendo…', 'cs-vuoto'));
-      const sec = el('p', '', 'cs-firma');
-      sec.dataset.secondi = '1';
-      out.push(sec);
       return dove.replaceChildren(...out);
     }
     if (erroreIA) out.push(el('p', erroreIA, 'cs-errore'));
@@ -347,21 +356,39 @@
     ia_incompleta: 'Risposta dell’IA incompleta: riprova.'
   };
 
+  // La schermata di caricamento: la barra è una stima (Claude non dice a che punto è), sale svelta e poi rallenta
+  // verso il 95%; arriva in fondo solo quando l'analisi è pronta.
+  const ATTESA_TIPICA = 45; // secondi
+  function avanzaCarica() {
+    const t = (Date.now() - analizzando) / 1000;
+    ui.caricaB.style.width = `${(95 * (1 - Math.exp(-t / (ATTESA_TIPICA / 2)))).toFixed(1)}%`;
+    ui.caricaS.textContent = `${Math.round(t)} s`;
+  }
+
   async function analizza() {
     analizzando = Date.now();
     erroreIA = '';
     mostraVista('sintesi');
     disegna();
-    const sec = setInterval(() => {
-      for (const e of sala.querySelectorAll('[data-secondi]')) e.textContent = `${Math.round((Date.now() - analizzando) / 1000)} secondi`;
-    }, 1000);
+    ui.caricaT.textContent = `Claude sta leggendo ${plur(dati.risposte.length, 'risposta', 'risposte')}`;
+    ui.caricaB.style.width = '0%';
+    ui.carica.hidden = false;
+    avanzaCarica();
+    const passo = setInterval(avanzaCarica, 200);
+    let ok = false;
     try {
       const r = await api('/crm/sala/analizza', { method: 'POST', body: '{}' });
+      ok = r.ok;
       if (!r.ok) erroreIA = ERRORI_IA[r.data.error] || 'Analisi non riuscita: riprova.';
     } catch {
       erroreIA = 'Connessione assente: riprova.';
     }
-    clearInterval(sec);
+    clearInterval(passo);
+    if (ok) {
+      ui.caricaB.style.width = '100%';
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    ui.carica.hidden = true;
     analizzando = 0;
     firma = '';
     await leggi();
@@ -390,6 +417,22 @@
 
   ui.rifai.addEventListener('click', () => {
     if (!analizzando && confirm('Rifare l’analisi? Quella di adesso resta nell’archivio.')) analizza();
+  });
+
+  ui.simula.addEventListener('click', async () => {
+    if (!dati || lavoro || analizzando) return;
+    const k = `${dati.sessione}:${dati.fase}`;
+    lavoro = true;
+    ui.simula.disabled = true;
+    try {
+      const r = await api('/crm/sala/simula', { method: 'POST', body: '{}' });
+      if (r.ok || r.data.error === 'gia_simulato') simulato.add(k);
+    } catch { /* riprova */ }
+    lavoro = false;
+    ui.simula.disabled = false;
+    firma = '';
+    await leggi();
+    disegnaAzione();
   });
 
   for (const t of ui.tabs) t.addEventListener('click', () => mostraVista(t.dataset.tab));
