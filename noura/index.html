@@ -16,9 +16,9 @@
   <link rel="stylesheet" href="/assets/site.css" />
   <link rel="stylesheet" href="/assets/questionario.css" />
   <link rel="stylesheet" href="/assets/presentazione.css" />
-  <link rel="stylesheet" href="/assets/crm-review.css?v=sintesi" />
+  <link rel="stylesheet" href="/assets/crm-review.css?v=slide" />
   <script src="/assets/presentazione.js" defer></script>
-  <script src="/assets/crm-sala.js?v=sintesi" defer></script>
+  <script src="/assets/crm-sala.js?v=slide" defer></script>
   <!-- GoatCounter (statistiche anonime, senza cookie): bebroggi.goatcounter.com -->
   <script data-goatcounter="https://bebroggi.goatcounter.com/count"
           async src="//gc.zgo.at/count.js"></script>
@@ -122,7 +122,10 @@
           </div>
         </section>
         <section class="cs-v" data-vista="risposte" aria-label="Risposte" id="cs-risposte" hidden></section>
-        <section class="cs-v" data-vista="sintesi" aria-label="Sintesi" id="cs-sintesi" hidden></section>
+        <section class="cs-v cs-slide" data-vista="s1" aria-label="Sintesi: non funziona" hidden></section>
+        <section class="cs-v cs-slide" data-vista="s2" aria-label="Sintesi: aggiungere e togliere" hidden></section>
+        <section class="cs-v cs-slide" data-vista="s3" aria-label="Sintesi: programmi" hidden></section>
+        <section class="cs-v cs-slide" data-vista="s4" aria-label="Sintesi: commenti liberi" hidden></section>
         <div class="cs-carica" id="cs-carica" hidden>
           <img class="cs-carica__logo" src="/assets/img/noura-logo-lime.svg" alt="Noura" width="126" height="17" />
           <div class="cs-carica__anello" aria-hidden="true"></div>
@@ -135,7 +138,10 @@
         <div class="cs-tabs">
           <button class="pr-btn" type="button" data-tab="entrate">1 Entrate</button>
           <button class="pr-btn" type="button" data-tab="risposte">2 Risposte</button>
-          <button class="pr-btn" type="button" data-tab="sintesi">3 Sintesi</button>
+          <button class="pr-btn" type="button" data-tab="s1">3 Non funziona</button>
+          <button class="pr-btn" type="button" data-tab="s2">4 Aggiungere</button>
+          <button class="pr-btn" type="button" data-tab="s3">5 Programmi</button>
+          <button class="pr-btn" type="button" data-tab="s4">6 Commenti</button>
         </div>
         <p class="cs-stato" id="cs-stato" aria-live="polite"></p>
         <span class="pr-spazio"></span>

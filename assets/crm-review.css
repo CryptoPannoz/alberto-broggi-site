@@ -191,6 +191,17 @@ body.cr {
 .cs-col h4 span { margin-left: auto; color: var(--cr-grigio); font-weight: 500; font-variant-numeric: tabular-nums; }
 .cs-col .cs-parte { padding: .5em 0 .6em; border-bottom: 0; font-size: .95em; line-height: 1.4; white-space: normal; }
 .cs-col .cs-col__vuoto { padding: .35em 0; border-bottom: 0; color: var(--cr-grigio); font-size: .8em; }
+/* Sintesi: una slide per domanda, la sintesi a righe e i temi */
+.cs .cs-slide__t { display: flex; gap: .55em; margin: 0 0 .7em; font-size: 2em; font-weight: 700; line-height: 1.15; }
+.cs-slide__t b { color: var(--cr-verde); }
+.cs-slide__uno { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 5vw; align-items: start; }
+.cs-slide__due { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 5vw; align-items: start; }
+.cs-blocco h3 { padding-bottom: .3em; border-bottom: 2px solid var(--cr-inchiostro); font-size: 1.3em; font-weight: 700; }
+.cs-righe { margin: 0; padding: 0; list-style: none; }
+.cs-righe li { padding: .6em 0; border-bottom: 1px solid var(--cr-filo); font-size: 1.3em; line-height: 1.35; }
+.cs-righe .cs-righe__vuota { color: var(--cr-grigio); }
+.cs-temi { margin-top: 1.1em; }
+.cs-slide__uno > .cs-temi { margin-top: 0; border-top: 2px solid var(--cr-inchiostro); }
 .cs-tema { display: grid; grid-template-columns: 1.6em 1fr; column-gap: .4em; padding: .5em 0; border-bottom: 1px solid var(--cr-filo); font-size: 1.1em; }
 .cs-tema b { color: var(--cr-verde); font-size: 1.15em; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .cs-tema strong { font-weight: 600; line-height: 1.25; }

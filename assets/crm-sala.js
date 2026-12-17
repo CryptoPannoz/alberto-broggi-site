@@ -1,8 +1,9 @@
 /* CRM review di Noura, lo schermo della sala: dentro bebroggi.it/noura/, dopo la password (presentazione.js).
    Si apre dal menu («CRM review») e chiede al Worker ogni 2,5 secondi risposte, analisi e voti.
    Le risposte arrivano da subito (chi scansiona il QR scrive); un pulsante solo: «Analizza con l’IA», poi «Analizza di
-   nuovo». Dal 17/12 niente voto né nuvole (Alberto). Le schede 1-3 (o i tasti 1-3): entrate, risposte, sintesi (una
-   per ogni parte delle domande, scritta dall'IA, con i temi e quante persone li nominano). Le risposte si mostrano mescolate colonna per
+   nuovo». Dal 17/12 niente voto né nuvole (Alberto). Le schede 1-6 (o i tasti 1-6, o le frecce): entrate, risposte, e
+   una slide di sintesi per ogni domanda (la sintesi dell'IA a righe, poi i temi con quante persone li nominano; della
+   domanda 1 solo «non funziona», Alberto 17/12). Le risposte si mostrano mescolate colonna per
    colonna, così non si leggono in fila quelle di una stessa persona. Le sessioni di prima, con il voto, si leggono
    nell'archivio.
    «Sessioni» apre l'archivio: niente si cancella, ogni sessione (anche di prova) si riapre in sola lettura e si scarica. */
@@ -30,13 +31,21 @@
     ['programmi', 'Programmi', [['programmi', 'come', 'Come li fanno oggi'], ['serve', 'serve', 'Per lasciare Numbers']]],
     ['studio', 'Commenti liberi', [['commento', 'temi', '']]]
   ];
-  const VISTE = { 1: 'entrate', 2: 'risposte', 3: 'sintesi' };
+  const VISTE = { 1: 'entrate', 2: 'risposte', 3: 's1', 4: 's2', 5: 's3', 6: 's4' };
+  const ORDINE = Object.values(VISTE);
+  // Le slide della sintesi: una per domanda. Della domanda 1 solo «non funziona» (Alberto, 17/12).
+  const SLIDE = [
+    ['s1', 'Cosa non funziona', 'lavoro', [['non_funziona', 'non_funziona', '']]],
+    ['s2', 'Cosa aggiungere, cosa togliere', 'cambiare', [['aggiungere', 'aggiungere', 'Da aggiungere'], ['togliere', 'togliere', 'Da togliere']]],
+    ['s3', 'Programmi', 'programmi', [['programmi', 'come', 'Come li fanno oggi'], ['serve', 'serve', 'Per lasciare Numbers']]],
+    ['s4', 'Commenti liberi', 'studio', [['commento', 'temi', '']]]
+  ];
 
   const ui = {
     viste: [...sala.querySelectorAll('[data-vista]')],
     tabs: [...sala.querySelectorAll('[data-tab]')],
     n: $('#cs-n'), l: $('#cs-l'), prova: $('#cs-prova'),
-    risposte: $('#cs-risposte'), sintesi: $('#cs-sintesi'),
+    risposte: $('#cs-risposte'), slide: Object.fromEntries(['s1', 's2', 's3', 's4'].map((k) => [k, sala.querySelector(`[data-vista="${k}"]`)])),
     stato: $('#cs-stato'), azione: $('#cs-azione'), grande: $('#cs-grande'), sessioni: $('#cs-sessioni'),
     full: $('#cs-full'), menu: $('#cs-menu'),
     dialogo: $('#cs-dialogo'), dialogoX: $('#cs-dialogo-x'), elenco: $('#cs-elenco'),
@@ -233,37 +242,48 @@
     return dove.replaceChildren(...out);
   }
 
-  // La sintesi: quattro colonne, e per ogni parte la sintesi dell'IA con sotto i temi e quante persone li nominano.
-  // Le analisi di prima del 17/12 pomeriggio non hanno le sintesi per parte: si vedono solo i temi.
+  // La sintesi: una slide per domanda. Per ogni parte la sintesi dell'IA, una frase per riga, poi i temi con quante
+  // persone li nominano. Le analisi di prima delle sintesi per parte mostrano solo i temi.
   function disegnaSintesi() {
     const a = dati.analisi;
-    const out = [];
-    if (!a || analizzando) return senzaAnalisi(out, ui.sintesi);
-    if (erroreIA) out.push(el('p', erroreIA, 'cs-errore'));
-    const sp = a.sintesi_parti || {};
-    const griglia = el('div', undefined, 'cs-colonne');
-    griglia.append(...COLONNE.map(([k, titolo, parti], i) => {
-      const c = a[k] || {};
-      const col = el('div', undefined, 'cs-col');
-      const h = el('h3');
+    const sp = (a && a.sintesi_parti) || {};
+    SLIDE.forEach(([vista, titolo, k, parti], i) => {
+      const dove = ui.slide[vista];
+      const out = [];
+      if (!a || analizzando) return senzaAnalisi(out, dove);
+      if (erroreIA) out.push(el('p', erroreIA, 'cs-errore'));
+      const h = el('h2', undefined, 'cs-slide__t');
       h.append(el('b', String(i + 1)), d.createTextNode(titolo));
-      col.append(h);
+      out.push(h);
+      const c = a[k] || {};
+      const griglia = el('div', undefined, parti.length > 1 ? 'cs-slide__due' : 'cs-slide__uno');
       for (const [campo, tk, sotto] of parti) {
-        if (sotto) col.append(el('h4', sotto));
-        const testo = sp[tk === 'temi' ? campo : tk];
+        const testo = sp[tk === 'temi' ? campo : tk] || '';
+        const righe = testo.split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean);
         const temi = c[tk] || [];
-        if (testo) col.append(el('p', testo, 'cs-parte'));
-        if (!testo && !temi.length) col.append(el('p', '—', 'cs-col__vuoto'));
+        const blocco = el('div', undefined, 'cs-blocco');
+        if (sotto) blocco.append(el('h3', sotto));
+        const ul = el('ul', undefined, 'cs-righe');
+        ul.append(...righe.map((x) => el('li', x)));
+        if (!righe.length && !temi.length) ul.append(el('li', 'Nessuno ha scritto qui.', 'cs-righe__vuota'));
+        const lista = el('div', undefined, 'cs-temi');
         for (const t of temi) {
           const r = el('div', undefined, 'cs-tema');
           r.append(el('b', String(t.quanti)), el('strong', t.tema));
-          col.append(r);
+          lista.append(r);
+        }
+        if (parti.length > 1) {
+          blocco.append(ul);
+          if (temi.length) blocco.append(lista);
+          griglia.append(blocco);
+        } else {
+          griglia.append(ul);
+          if (temi.length) griglia.append(lista);
         }
       }
-      return col;
-    }));
-    out.push(griglia);
-    ui.sintesi.replaceChildren(...out);
+      out.push(griglia);
+      dove.replaceChildren(...out);
+    });
   }
 
   function nomeModello(m) {
@@ -307,7 +327,7 @@
   async function analizza() {
     analizzando = Date.now();
     erroreIA = '';
-    mostraVista('sintesi');
+    mostraVista('s1');
     disegna();
     ui.caricaT.textContent = `Claude sta leggendo ${plur(dati.risposte.length, 'risposta', 'risposte')}`;
     ui.caricaB.style.width = '0%';
@@ -395,7 +415,7 @@
         archivio = s.id === attuale ? null : s.id;
         firma = '';
         erroreIA = '';
-        mostraVista(s.analisi ? 'sintesi' : 'risposte');
+        mostraVista(s.analisi ? 's1' : 'risposte');
         leggi();
       });
       const scaricaB = el('button', 'Scarica', 'cs-tasto');
@@ -509,6 +529,13 @@
     if (sala.hidden || ui.dialogo.open || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.target.closest('input, textarea, select')) return;
     if (VISTE[e.key]) { e.preventDefault(); mostraVista(VISTE[e.key]); }
+    else if (['ArrowRight', 'ArrowLeft', 'PageDown', 'PageUp'].includes(e.key)) {
+      // Frecce e telecomando: la slide dopo o quella prima.
+      e.preventDefault();
+      const avanti = e.key === 'ArrowRight' || e.key === 'PageDown';
+      const i = Math.max(0, ORDINE.indexOf(vista));
+      mostraVista(ORDINE[Math.min(ORDINE.length - 1, Math.max(0, i + (avanti ? 1 : -1)))]);
+    }
     else if (e.key === 'f' || e.key === 'F') schermoIntero();
   });
 
