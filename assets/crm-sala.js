@@ -6,6 +6,7 @@
    domanda 1 solo «non funziona», Alberto 17/12). Le risposte si mostrano mescolate colonna per
    colonna, così non si leggono in fila quelle di una stessa persona. Le sessioni di prima, con il voto, si leggono
    nell'archivio.
+   Dal 17/12 si aprono solo sessioni vere (via «Simula» e le sessioni di prova; quelle fatte restano nell'archivio).
    «Sessioni» apre l'archivio: niente si cancella, ogni sessione (anche di prova) si riapre in sola lettura e si scarica. */
 (() => {
   'use strict';
@@ -49,7 +50,7 @@
     stato: $('#cs-stato'), azione: $('#cs-azione'), grande: $('#cs-grande'), sessioni: $('#cs-sessioni'),
     full: $('#cs-full'), menu: $('#cs-menu'),
     dialogo: $('#cs-dialogo'), dialogoX: $('#cs-dialogo-x'), elenco: $('#cs-elenco'),
-    simula: $('#cs-simula'),
+
     carica: $('#cs-carica'), caricaT: $('#cs-carica-t'), caricaB: $('#cs-carica-b'), caricaS: $('#cs-carica-s')
   };
 
@@ -61,7 +62,6 @@
   let analizzando = 0;    // ora d'inizio dell'analisi in corso
   let erroreIA = '';
   let archivio = null;    // numero della sessione dell'archivio aperta in sola lettura, o null
-  const simulato = new Set(); // «sessione:fase» già simulati da questo schermo
 
   async function api(path, opts = {}) {
     const res = await fetch(API + path, {
@@ -172,14 +172,7 @@
     disegnaSintesi();
   }
 
-  // «Simula» solo nelle sessioni di prova: 5 trainer finti scrivono.
-  function disegnaSimula() {
-    const f = dati.fase;
-    ui.simula.hidden = !(dati.prova && !archivio && !analizzando && f === 'scrivere' && !simulato.has(`${dati.sessione}:${f}`));
-  }
-
   function disegnaAzione() {
-    disegnaSimula();
     if (archivio) {
       ui.azione.textContent = 'Torna alla sessione in corso';
       ui.azione.disabled = false;
@@ -367,21 +360,6 @@
     await analizza();
   });
 
-  ui.simula.addEventListener('click', async () => {
-    if (!dati || lavoro || analizzando) return;
-    const k = `${dati.sessione}:${dati.fase}`;
-    lavoro = true;
-    ui.simula.disabled = true;
-    try {
-      const r = await api('/crm/sala/simula', { method: 'POST', body: '{}' });
-      if (r.ok || r.data.error === 'gia_simulato') simulato.add(k);
-    } catch { /* riprova */ }
-    lavoro = false;
-    ui.simula.disabled = false;
-    firma = '';
-    await leggi();
-    disegnaAzione();
-  });
 
   for (const t of ui.tabs) t.addEventListener('click', () => mostraVista(t.dataset.tab));
 
