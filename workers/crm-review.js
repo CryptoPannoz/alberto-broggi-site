@@ -1,6 +1,8 @@
 // CRM review di Noura: i trainer scrivono dal telefono (bebroggi.it/crm/), Alberto guida dallo schermo della sala
 // (bebroggi.it/noura/ → CRM review, con la password della pagina). Le risposte sono anonime: niente nomi, IP o orari.
 // L'IA (Claude) le rilegge: sintesi, nuvola di parole, temi colonna per colonna e cose da fare; poi si vota dal telefono.
+// Le risposte si raccolgono sempre, da quando si apre una sessione fino al voto (Alberto, 17/12: «quando uno scannerizza
+// parte già»): le fasi sono scrivere → votare → recap. «attesa» e «schermo» (la raccolta chiusa di prima) valgono scrivere.
 //
 // D1 (binding CRM, schema in workers/crm-review.sql e crm-review-2.sql): stato, sessioni, risposte, partecipanti,
 // analisi (più analisi_vecchie: un'analisi rifatta non si perde), voti. Niente si cancella: «Nuova sessione» apre una
@@ -11,7 +13,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 
 const ADMIN_DOC = 'noura'; // la password di bebroggi.it/noura/ apre anche lo schermo della sala
-const FASI = new Set(['attesa', 'scrivere', 'schermo', 'votare', 'recap']);
+const FASI = new Set(['scrivere', 'votare', 'recap']);
 // I campi del telefono: 1 funziona / non funziona · 2 aggiungere / togliere · 3 programmi oggi / per lasciare Numbers ·
 // 4 commenti liberi (anche sullo studio). «migliorare» resta nel database per le risposte del primo modello.
 const CAMPI = ['funziona', 'non_funziona', 'aggiungere', 'togliere', 'programmi', 'serve', 'commento'];
@@ -25,7 +27,9 @@ const DISPOSITIVO_RE = /^[a-z0-9]{12,40}$/;
 const pulito = (v) => String(v ?? '').replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
 
 async function stato(env) {
-  return env.CRM.prepare('SELECT fase, sessione FROM stato WHERE id = 1').first();
+  const s = await env.CRM.prepare('SELECT fase, sessione FROM stato WHERE id = 1').first();
+  if (s && (s.fase === 'attesa' || s.fase === 'schermo')) s.fase = 'scrivere';
+  return s;
 }
 
 async function sessioneDi(env, n) {
@@ -356,7 +360,7 @@ export async function crmReview({ request, env, parts, body, h, reply, tokenOk }
       if (body.nuova === true) {
         const n = s.sessione + 1;
         await env.CRM.batch([
-          env.CRM.prepare("UPDATE stato SET sessione = ?, fase = 'attesa' WHERE id = 1").bind(n),
+          env.CRM.prepare("UPDATE stato SET sessione = ?, fase = 'scrivere' WHERE id = 1").bind(n),
           env.CRM.prepare('INSERT OR REPLACE INTO sessioni (id, prova, creata) VALUES (?, ?, ?)').bind(n, body.prova === true ? 1 : 0, new Date().toISOString())
         ]);
         return reply(await stato(env), 200, h);

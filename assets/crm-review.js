@@ -1,6 +1,6 @@
 /* CRM review di Noura, la pagina dei trainer (bebroggi.it/crm/).
-   La pagina chiede al Worker la fase ogni pochi secondi e mostra quello che serve: l'attesa, le quattro domande
-   (le prime tre in due parti), lo schermo, il voto, il recap. Le risposte sono anonime: niente nomi, niente account.
+   La pagina chiede al Worker la fase ogni pochi secondi e mostra quello che serve: le quattro domande
+   (le prime tre in due parti, aperte da subito fino al voto), il voto, il recap. Le risposte sono anonime: niente nomi, niente account.
    Una bozza resta sul telefono finché non si invia. Il numero a caso del telefono serve solo a non votare due volte
    e a chiudere il voto quando hanno votato tutti quelli che hanno scritto: non è legato alle risposte. */
 (() => {
@@ -121,8 +121,8 @@
   });
 
   const ERR = {
-    chiusa: 'La raccolta è chiusa.',
-    sessione: 'La raccolta è ripartita: ricontrolla e invia di nuovo.',
+    chiusa: 'Ora si vota.',
+    sessione: 'È partita una sessione nuova: invia di nuovo.',
     vuota: 'Scrivi almeno una risposta.',
     troppo_lungo: 'Una risposta è troppo lunga: accorciala un po’.',
     too_many: 'Troppi invii da questa rete: riprova tra poco.'

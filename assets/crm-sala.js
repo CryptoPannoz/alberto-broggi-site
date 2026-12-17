@@ -1,7 +1,7 @@
 /* CRM review di Noura, lo schermo della sala: dentro bebroggi.it/noura/, dopo la password (presentazione.js).
    Si apre dal menu («CRM review») e chiede al Worker ogni 2,5 secondi risposte, analisi e voti.
-   Un pulsante solo porta avanti l'incontro: apri la raccolta → chiudi → analizza con l'IA → apri il voto. Il voto si
-   chiude da solo quando ha votato ogni telefono che ha scritto (o con «Chiudi il voto»).
+   Le risposte arrivano da subito (chi scansiona il QR scrive); un pulsante solo porta avanti l'incontro: analizza con
+   l'IA → apri il voto. Il voto si chiude da solo quando ha votato ogni telefono che ha scritto (o con «Chiudi il voto»).
    Le schede 1-5 (o i tasti 1-5): entrate, risposte, sintesi con la nuvola di parole, colonne, voto. Le risposte si
    mostrano mescolate colonna per colonna, così non si leggono in fila quelle di una stessa persona.
    «Sessioni» apre l'archivio: niente si cancella, ogni sessione (anche di prova) si riapre in sola lettura e si scarica. */
@@ -131,9 +131,7 @@
   }
 
   const FASE = {
-    attesa: 'Raccolta chiusa',
-    scrivere: 'Raccolta aperta',
-    schermo: 'Raccolta chiusa',
+    scrivere: 'Si scrive',
     votare: 'Voto aperto',
     recap: 'Voto chiuso'
   };
@@ -174,14 +172,15 @@
     const a = dati.analisi;
     let testo = '';
     if (analizzando) testo = 'Claude sta leggendo…';
-    else if (f === 'attesa') testo = 'Apri la raccolta';
-    else if (f === 'scrivere') testo = 'Chiudi la raccolta';
-    else if (f === 'schermo') testo = a ? 'Apri il voto' : 'Analizza con l’IA';
+    else if (f === 'scrivere') testo = a ? 'Apri il voto' : 'Analizza con l’IA';
     else if (f === 'votare') testo = 'Chiudi il voto';
     else testo = 'Riapri il voto';
     ui.azione.textContent = testo;
-    ui.azione.disabled = Boolean(analizzando) || lavoro || (f === 'schermo' && !a && !dati.risposte.length);
-    ui.rifai.hidden = !(f === 'schermo' && a && !analizzando);
+    ui.azione.disabled = Boolean(analizzando) || lavoro || (f === 'scrivere' && !a && !dati.risposte.length);
+    // Risposte arrivate dopo l'analisi: «Analizza di nuovo» dice quante sono.
+    const nuove = a ? dati.risposte.length - a.lette : 0;
+    ui.rifai.textContent = nuove > 0 ? `Analizza di nuovo (${plur(nuove, 'nuova', 'nuove')})` : 'Analizza di nuovo';
+    ui.rifai.hidden = !(f === 'scrivere' && a && !analizzando);
   }
 
   function disegnaRisposte() {
@@ -308,10 +307,9 @@
     const max = Math.max(1, ...Object.values(conta));
     let prop = a.proposte.map((p, i) => ({ ...p, n: i + 1, v: conta[i + 1] || 0 }));
     if (chiuso) prop = prop.sort((x, y) => y.v - x.v || x.n - y.n);
-    const soglia = chiuso && prop.length ? prop[Math.min(2, prop.length - 1)].v : Infinity;
     const ol = el('ol', undefined, 'cs-proposte');
     for (const p of prop) {
-      const li = el('li', undefined, `cs-proposta${chiuso && p.v > 0 && p.v >= soglia ? ' cs-prima' : ''}`);
+      const li = el('li', undefined, 'cs-proposta');
       const mezzo = el('div');
       mezzo.append(el('strong', p.titolo));
       const barra = el('div', undefined, 'cs-barra');
@@ -374,13 +372,7 @@
     if (archivio) return tornaInCorso();
     if (!dati || analizzando || lavoro) return;
     const f = dati.fase;
-    if (f === 'attesa') {
-      await fase('scrivere');
-      mostraVista('entrate');
-    } else if (f === 'scrivere') {
-      await fase('schermo');
-      mostraVista('risposte');
-    } else if (f === 'schermo') {
+    if (f === 'scrivere') {
       if (dati.analisi) {
         await fase('votare');
         mostraVista('voto');

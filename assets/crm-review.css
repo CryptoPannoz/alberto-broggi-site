@@ -178,7 +178,6 @@ body.cr {
 .cs-barra { height: .55em; margin-top: .35em; background: var(--cr-filo); }
 .cs-barra i { display: block; height: 100%; background: var(--cr-verde); }
 .cs-proposta em { font-style: normal; font-size: 1.4em; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
-.cs-proposta.cs-prima strong { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 
 /* Barra dei comandi (la stessa delle slide, in scuro) */
 .cs-bar { grid-column: 1; background: #181715; color: #d4d7ce; font-size: 15px; flex-wrap: wrap; }
