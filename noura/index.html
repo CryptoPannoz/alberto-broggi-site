@@ -91,7 +91,7 @@
         <li>
           <button class="pr-hub__voce" type="button" data-apri="sala">
             <span class="pr-hub__n">2</span>
-            <span><strong>CRM review</strong><span>I trainer scrivono dal telefono su bebroggi.it/crm, l’IA raggruppa le risposte, poi si vota. Da tenere sullo schermo.</span></span>
+            <span><strong>CRM review</strong><span>I trainer scrivono dal telefono su bebroggi.it/crm, l’IA rilegge le risposte (sintesi, nuvola di parole, colonne), poi si vota. Da tenere sullo schermo.</span></span>
           </button>
         </li>
       </ol>
@@ -107,40 +107,53 @@
               <p class="cs-qr__url">bebroggi.it/crm</p>
             </div>
             <div>
+              <img class="cs-logo" src="/assets/img/noura-logo.svg" alt="Noura" width="126" height="17" />
+              <p class="cs-prova" id="cs-prova" hidden>Sessione di prova</p>
               <p class="cs-conta__n" id="cs-n">0</p>
               <p class="cs-conta__l" id="cs-l">risposte</p>
-              <div class="cs-tempo">
-                <button class="cs-tempo__t" type="button" id="cs-tempo" aria-describedby="cs-tempo-l">10:00</button>
-                <span class="cs-tempo__l" id="cs-tempo-l"></span>
-              </div>
               <ol class="cs-domande">
-                <li>Cosa funziona</li>
-                <li>Cosa va migliorato o aggiunto</li>
-                <li>Cosa serve per lasciare Numbers</li>
-                <li>Commento libero</li>
+                <li>Cosa funziona e cosa non funziona</li>
+                <li>Cosa aggiungeresti, cosa toglieresti</li>
+                <li>Programmi: come li fai oggi, cosa ti serve per lasciare Numbers</li>
+                <li>Commenti liberi, anche sullo studio</li>
               </ol>
             </div>
           </div>
         </section>
         <section class="cs-v" data-vista="risposte" aria-label="Risposte" id="cs-risposte" hidden></section>
-        <section class="cs-v" data-vista="analisi" aria-label="Analisi" id="cs-analisi" hidden></section>
+        <section class="cs-v" data-vista="sintesi" aria-label="Sintesi" id="cs-sintesi" hidden></section>
+        <section class="cs-v" data-vista="colonne" aria-label="Colonne" id="cs-colonne" hidden></section>
         <section class="cs-v" data-vista="voto" aria-label="Voto" id="cs-voto" hidden></section>
       </div>
       <nav class="pr-bar cs-bar" aria-label="Comandi della CRM review">
+        <img class="cs-bar__logo" src="/assets/img/noura-logo-lime.svg" alt="Noura" width="126" height="17" />
         <div class="cs-tabs">
           <button class="pr-btn" type="button" data-tab="entrate">1 Entrate</button>
           <button class="pr-btn" type="button" data-tab="risposte">2 Risposte</button>
-          <button class="pr-btn" type="button" data-tab="analisi">3 Analisi</button>
-          <button class="pr-btn" type="button" data-tab="voto">4 Voto</button>
+          <button class="pr-btn" type="button" data-tab="sintesi">3 Sintesi</button>
+          <button class="pr-btn" type="button" data-tab="colonne">4 Colonne</button>
+          <button class="pr-btn" type="button" data-tab="voto">5 Voto</button>
         </div>
         <p class="cs-stato" id="cs-stato" aria-live="polite"></p>
         <span class="pr-spazio"></span>
         <button class="pr-btn cs-primo" type="button" id="cs-azione">Apri la raccolta</button>
         <button class="pr-btn" type="button" id="cs-rifai" hidden>Analizza di nuovo</button>
-        <button class="pr-btn" type="button" id="cs-nuova">Nuova sessione</button>
+        <button class="pr-btn" type="button" id="cs-sessioni" aria-haspopup="dialog">Sessioni</button>
         <button class="pr-btn pr-largo" type="button" id="cs-full" aria-pressed="false">Schermo intero</button>
         <button class="pr-btn" type="button" id="cs-menu">Menu</button>
       </nav>
+      <dialog class="cs-dialogo" id="cs-dialogo" aria-labelledby="cs-dialogo-t">
+        <div class="cs-dialogo__testa">
+          <h2 id="cs-dialogo-t">Sessioni</h2>
+          <button class="cs-chiudi" type="button" id="cs-dialogo-x">Chiudi</button>
+        </div>
+        <p class="cs-dialogo__nota">Ogni sessione resta salvata con risposte, analisi e voti. Una nuova parte da zero sui telefoni e sullo schermo.</p>
+        <div class="cs-dialogo__nuova">
+          <button class="cs-tasto cs-tasto--pieno" type="button" data-nuova="vera">Nuova sessione</button>
+          <button class="cs-tasto" type="button" data-nuova="prova">Nuova sessione di prova</button>
+        </div>
+        <ol class="cs-elenco" id="cs-elenco"></ol>
+      </dialog>
     </div>
   </main>
 

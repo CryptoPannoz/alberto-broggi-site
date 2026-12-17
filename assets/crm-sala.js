@@ -1,8 +1,10 @@
 /* CRM review di Noura, lo schermo della sala: dentro bebroggi.it/noura/, dopo la password (presentazione.js).
    Si apre dal menu («CRM review») e chiede al Worker ogni 2,5 secondi risposte, analisi e voti.
-   Un pulsante solo porta avanti l'incontro: apri la raccolta → chiudi → analizza con l'IA → apri il voto → chiudi.
-   Le schede 1-4 (o i tasti 1-4) cambiano quello che si vede. Le risposte si mostrano mescolate colonna per colonna,
-   così non si leggono in fila quelle di una stessa persona. */
+   Un pulsante solo porta avanti l'incontro: apri la raccolta → chiudi → analizza con l'IA → apri il voto. Il voto si
+   chiude da solo quando ha votato ogni telefono che ha scritto (o con «Chiudi il voto»).
+   Le schede 1-5 (o i tasti 1-5): entrate, risposte, sintesi con la nuvola di parole, colonne, voto. Le risposte si
+   mostrano mescolate colonna per colonna, così non si leggono in fila quelle di una stessa persona.
+   «Sessioni» apre l'archivio: niente si cancella, ogni sessione (anche di prova) si riapre in sola lettura e si scarica. */
 (() => {
   'use strict';
 
@@ -20,27 +22,23 @@
   const token = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 
   const OGNI = 2500;
-  const MINUTI = 10;
+  // Le quattro colonne: [chiave dell'analisi, titolo, parti (campo della risposta, chiave dei temi, titolo della parte)]
   const COLONNE = [
-    ['funziona', 'Funziona'],
-    ['migliorare', 'Da migliorare'],
-    ['serve', 'Serve'],
-    ['commento', 'Commenti']
+    ['lavoro', 'Funziona e non funziona', [['funziona', 'funziona', 'Funziona'], ['non_funziona', 'non_funziona', 'Non funziona']]],
+    ['cambiare', 'Aggiungere e togliere', [['aggiungere', 'aggiungere', 'Da aggiungere'], ['togliere', 'togliere', 'Da togliere']]],
+    ['programmi', 'Programmi', [['programmi', 'come', 'Come li fanno oggi'], ['serve', 'serve', 'Per lasciare Numbers']]],
+    ['studio', 'Commenti liberi', [['commento', 'temi', '']]]
   ];
-  const TEMI = [
-    ['funziona', 'Funziona'],
-    ['migliorare', 'Da migliorare'],
-    ['serve', 'Serve'],
-    ['liberi', 'Commenti']
-  ];
+  const VISTE = { 1: 'entrate', 2: 'risposte', 3: 'sintesi', 4: 'colonne', 5: 'voto' };
 
   const ui = {
     viste: [...sala.querySelectorAll('[data-vista]')],
     tabs: [...sala.querySelectorAll('[data-tab]')],
-    n: $('#cs-n'), l: $('#cs-l'), tempo: $('#cs-tempo'), tempoL: $('#cs-tempo-l'),
-    risposte: $('#cs-risposte'), analisi: $('#cs-analisi'), voto: $('#cs-voto'),
-    stato: $('#cs-stato'), azione: $('#cs-azione'), rifai: $('#cs-rifai'), nuova: $('#cs-nuova'),
-    full: $('#cs-full'), menu: $('#cs-menu')
+    n: $('#cs-n'), l: $('#cs-l'), prova: $('#cs-prova'),
+    risposte: $('#cs-risposte'), sintesi: $('#cs-sintesi'), colonne: $('#cs-colonne'), voto: $('#cs-voto'),
+    stato: $('#cs-stato'), azione: $('#cs-azione'), rifai: $('#cs-rifai'), sessioni: $('#cs-sessioni'),
+    full: $('#cs-full'), menu: $('#cs-menu'),
+    dialogo: $('#cs-dialogo'), dialogoX: $('#cs-dialogo-x'), elenco: $('#cs-elenco')
   };
 
   let dati = null;
@@ -50,6 +48,7 @@
   let lavoro = false;     // una richiesta della sala in corso
   let analizzando = 0;    // ora d'inizio dell'analisi in corso
   let erroreIA = '';
+  let archivio = null;    // numero della sessione dell'archivio aperta in sola lettura, o null
 
   async function api(path, opts = {}) {
     const res = await fetch(API + path, {
@@ -80,6 +79,7 @@
     clearInterval(giro);
     giro = null;
     sala.hidden = true;
+    if (ui.dialogo.open) ui.dialogo.close();
     if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
   }
 
@@ -88,8 +88,11 @@
 
   async function leggi() {
     try {
-      const r = await api('/crm/sala');
-      if (!r.ok) return;
+      const r = await api(archivio ? `/crm/sala/sessione/${archivio}` : '/crm/sala');
+      if (!r.ok) {
+        if (archivio && r.status === 404) { archivio = null; firma = ''; }
+        return;
+      }
       const f = JSON.stringify(r.data);
       dati = r.data;
       if (f !== firma) {
@@ -100,22 +103,6 @@
       ui.stato.textContent = 'Connessione assente';
     }
   }
-
-  /* ─── Tempo (10 minuti per scrivere): solo sullo schermo ─── */
-
-  let tempo = { resta: MINUTI * 60, fine: 0, va: false };
-  const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  function tic() {
-    if (tempo.va) tempo.resta = Math.max(0, Math.round((tempo.fine - Date.now()) / 1000));
-    if (tempo.va && tempo.resta === 0) tempo.va = false;
-    ui.tempo.textContent = mmss(tempo.resta);
-    ui.tempoL.textContent = tempo.resta === 0 ? 'tempo finito' : (tempo.va ? 'per scrivere' : 'in pausa: toccate per partire');
-  }
-  function parti() { tempo = { resta: tempo.resta || MINUTI * 60, fine: Date.now() + (tempo.resta || MINUTI * 60) * 1000, va: true }; tic(); }
-  function pausa() { tic(); tempo.va = false; tic(); }
-  ui.tempo.addEventListener('click', () => (tempo.va ? pausa() : parti()));
-  setInterval(tic, 500);
-  tic();
 
   /* ─── Disegno ─── */
 
@@ -132,6 +119,10 @@
     for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
     return h >>> 0;
   }
+  const testiDi = (campo) => {
+    const t = dati.risposte.map((r) => r[campo]).filter((x) => x && x.trim().length >= 2);
+    return t.sort((x, y) => hash(x) - hash(y));
+  };
 
   function mostraVista(v) {
     vista = v;
@@ -144,23 +135,44 @@
     scrivere: 'Raccolta aperta',
     schermo: 'Raccolta chiusa',
     votare: 'Voto aperto',
-    recap: 'Voto chiuso: i telefoni mostrano il recap'
+    recap: 'Voto chiuso: i telefoni mostrano il riepilogo'
   };
+
+  const quando = (iso) => {
+    const t = new Date(iso);
+    if (!iso || Number.isNaN(t.getTime())) return '';
+    return t.toLocaleString('it-IT', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+  };
+  const plur = (n, uno, tanti) => `${n} ${n === 1 ? uno : tanti}`;
 
   function disegna() {
     if (!dati) return;
     const n = dati.risposte.length;
     ui.n.textContent = String(n);
-    ui.l.textContent = n === 1 ? 'risposta' : 'risposte';
-    const votanti = dati.voti.votanti;
-    ui.stato.textContent = `${FASE[dati.fase] || ''} · ${n} ${n === 1 ? 'risposta' : 'risposte'}${dati.fase === 'votare' || dati.fase === 'recap' ? ` · ${votanti} ${votanti === 1 ? 'ha votato' : 'hanno votato'}` : ''}`;
+    ui.l.textContent = `${n === 1 ? 'risposta' : 'risposte'}${dati.voti.partecipanti ? ` da ${plur(dati.voti.partecipanti, 'telefono', 'telefoni')}` : ''}`;
+    ui.prova.hidden = !dati.prova;
+    const v = dati.voti;
+    const pezzi = [];
+    if (dati.prova) pezzi.push('Prova');
+    pezzi.push(archivio ? `Sessione ${dati.sessione}, archivio` : (FASE[dati.fase] || ''));
+    pezzi.push(plur(n, 'risposta', 'risposte'));
+    if (['votare', 'recap', 'archivio'].includes(dati.fase) && dati.analisi) pezzi.push(`${plur(v.votanti, 'voto', 'voti')}`);
+    ui.stato.textContent = pezzi.join(' · ');
+    sala.classList.toggle('cs--archivio', Boolean(archivio));
     disegnaAzione();
     disegnaRisposte();
-    disegnaAnalisi();
+    disegnaSintesi();
+    disegnaColonne();
     disegnaVoto();
   }
 
   function disegnaAzione() {
+    if (archivio) {
+      ui.azione.textContent = 'Torna alla sessione in corso';
+      ui.azione.disabled = false;
+      ui.rifai.hidden = true;
+      return;
+    }
     const f = dati.fase;
     const a = dati.analisi;
     let testo = '';
@@ -176,57 +188,106 @@
   }
 
   function disegnaRisposte() {
-    const cols = COLONNE.map(([k, titolo], i) => {
-      const testi = dati.risposte.map((r) => r[k]).filter((t) => t && t.trim().length >= 2);
-      testi.sort((x, y) => hash(x) - hash(y));
-      const col = el('div', undefined, 'cs-col');
-      const h = el('h3');
-      h.append(el('b', String(i + 1)), el('span', String(testi.length)));
-      h.insertBefore(d.createTextNode(titolo), h.lastChild);
-      col.append(h, ...testi.map((t) => el('p', t)));
-      return col;
-    });
     const testa = [el('h2', 'Le vostre risposte', 'cs-titolo')];
     if (!dati.risposte.length) testa.push(el('p', 'Ancora nessuna risposta.', 'cs-vuoto'));
     const griglia = el('div', undefined, 'cs-colonne');
-    griglia.append(...cols);
+    griglia.append(...COLONNE.map(([, titolo, parti], i) => {
+      const col = el('div', undefined, 'cs-col');
+      const tutte = parti.map(([campo, , sotto]) => [sotto, testiDi(campo)]);
+      const h = el('h3');
+      h.append(el('b', String(i + 1)), d.createTextNode(titolo), el('span', String(tutte.reduce((s, [, t]) => s + t.length, 0))));
+      col.append(h);
+      for (const [sotto, testi] of tutte) {
+        if (sotto) col.append(el('h4', `${sotto} · ${testi.length}`));
+        col.append(...testi.map((t) => el('p', t)));
+      }
+      return col;
+    }));
     ui.risposte.replaceChildren(...testa, griglia);
   }
 
-  function disegnaAnalisi() {
-    const a = dati.analisi;
-    const out = [el('h2', 'Cosa dicono le risposte', 'cs-titolo')];
+  // La nuvola di parole: le più nominate al centro, la grandezza dice in quante risposte compaiono.
+  function nuvola(parole) {
+    const ord = [...(parole || [])].filter((p) => p && p.parola).sort((a, b) => b.quanti - a.quanti || a.parola.localeCompare(b.parola)).slice(0, 32);
+    if (!ord.length) return null;
+    const ul = el('ul', undefined, 'cs-nuvola');
+    ul.setAttribute('aria-label', 'Nuvola di parole: la grandezza dice in quante risposte compaiono');
+    const max = ord[0].quanti || 1;
+    const centro = [];
+    ord.forEach((p, i) => (i % 2 ? centro.push(p) : centro.unshift(p)));
+    for (const p of centro) {
+      const r = p.quanti / max;
+      const li = el('li', p.parola, r >= 0.6 ? 'forte' : (r <= 0.25 ? 'lieve' : ''));
+      li.style.fontSize = `${(1.15 + Math.sqrt(r) * 2.75).toFixed(2)}em`;
+      li.append(el('span', `, ${p.quanti}`, 'cs-nascosto'));
+      li.title = plur(p.quanti, 'risposta', 'risposte');
+      ul.append(li);
+    }
+    return ul;
+  }
+
+  function firmaIA(a) {
+    return el('p', `Riletto da ${nomeModello(a.modello)} su ${plur(a.lette, 'risposta anonima', 'risposte anonime')}. I numeri dicono in quante risposte compare il tema; la grandezza delle parole, quante le nominano.`, 'cs-firma');
+  }
+
+  function senzaAnalisi(out, dove) {
     if (analizzando) {
-      out.push(el('p', `Claude sta leggendo ${dati.risposte.length} risposte e le raggruppa per temi…`, 'cs-vuoto'));
+      out.push(el('p', `Claude sta leggendo ${plur(dati.risposte.length, 'risposta', 'risposte')}…`, 'cs-vuoto'));
       const sec = el('p', '', 'cs-firma');
-      sec.id = 'cs-secondi';
+      sec.dataset.secondi = '1';
       out.push(sec);
-      return ui.analisi.replaceChildren(...out);
+      return dove.replaceChildren(...out);
     }
     if (erroreIA) out.push(el('p', erroreIA, 'cs-errore'));
-    if (!a) {
-      out.push(el('p', dati.risposte.length ? 'Quando la raccolta è chiusa: «Analizza con l’IA».' : 'Ancora nessuna risposta da leggere.', 'cs-vuoto'));
-      return ui.analisi.replaceChildren(...out);
-    }
+    if (!dati.chiave && !archivio && !erroreIA) out.push(el('p', 'Manca la chiave dell’IA sul Worker (ANTHROPIC_API_KEY): l’analisi non può partire.', 'cs-errore'));
+    let testo = 'Ancora nessuna risposta da leggere.';
+    if (archivio && dati.risposte.length) testo = 'Questa sessione non è stata analizzata.';
+    else if (dati.risposte.length) testo = dati.fase === 'scrivere' ? 'Quando la raccolta è chiusa: «Analizza con l’IA».' : 'Per leggerle: «Analizza con l’IA», in basso a destra.';
+    out.push(el('p', testo, 'cs-vuoto'));
+    return dove.replaceChildren(...out);
+  }
+
+  function disegnaSintesi() {
+    const a = dati.analisi;
+    const out = [el('h2', 'Cosa dicono le risposte', 'cs-titolo')];
+    if (!a || analizzando) return senzaAnalisi(out, ui.sintesi);
+    if (erroreIA) out.push(el('p', erroreIA, 'cs-errore'));
     out.push(el('p', a.sintesi, 'cs-sintesi'));
+    const n = nuvola(a.parole);
+    if (n) out.push(n);
+    out.push(firmaIA(a));
+    ui.sintesi.replaceChildren(...out);
+  }
+
+  function disegnaColonne() {
+    const a = dati.analisi;
+    const out = [el('h2', 'Colonna per colonna', 'cs-titolo')];
+    if (!a || analizzando) return senzaAnalisi(out, ui.colonne);
     const griglia = el('div', undefined, 'cs-colonne');
-    griglia.append(...TEMI.map(([k, titolo], i) => {
+    griglia.append(...COLONNE.map(([k, titolo, parti], i) => {
+      const c = a[k] || {};
       const col = el('div', undefined, 'cs-col');
       const h = el('h3');
       h.append(el('b', String(i + 1)), d.createTextNode(titolo));
       col.append(h);
-      for (const t of a[k] || []) {
-        const r = el('div', undefined, 'cs-tema');
-        const testo = el('div');
-        testo.append(el('strong', t.tema));
-        if (t.citazione) testo.append(el('q', t.citazione));
-        r.append(el('b', String(t.quanti)), testo);
-        col.append(r);
+      if (c.sintesi) col.append(el('p', c.sintesi, 'cs-col__sintesi'));
+      for (const [, tk, sotto] of parti) {
+        const temi = c[tk] || [];
+        if (sotto) col.append(el('h4', sotto));
+        if (!temi.length) col.append(el('p', 'Nessuno ha scritto qui.', 'cs-col__vuoto'));
+        for (const t of temi) {
+          const r = el('div', undefined, 'cs-tema');
+          const testo = el('div');
+          testo.append(el('strong', t.tema));
+          if (t.citazione) testo.append(el('q', t.citazione));
+          r.append(el('b', String(t.quanti)), testo);
+          col.append(r);
+        }
       }
       return col;
     }));
-    out.push(griglia, el('p', `Raggruppate da ${nomeModello(a.modello)} su ${a.lette} risposte anonime. I numeri dicono in quante risposte compare il tema.`, 'cs-firma'));
-    ui.analisi.replaceChildren(...out);
+    out.push(griglia, firmaIA(a));
+    ui.colonne.replaceChildren(...out);
   }
 
   function nomeModello(m) {
@@ -242,12 +303,18 @@
       out.push(el('p', 'Le proposte arrivano dall’analisi delle risposte.', 'cs-vuoto'));
       return ui.voto.replaceChildren(...out);
     }
-    const conta = dati.voti.conta;
-    const votanti = dati.voti.votanti;
-    const chiuso = dati.fase === 'recap';
-    out.push(el('p', dati.fase === 'votare'
-      ? `Sceglietene fino a tre dal telefono · ${votanti} ${votanti === 1 ? 'ha votato' : 'hanno votato'}`
-      : chiuso ? `Voto chiuso · ${votanti} ${votanti === 1 ? 'ha votato' : 'hanno votato'}` : 'Proposte nate dalle vostre risposte. Il voto si apre dal telefono.', 'cs-sotto'));
+    const v = dati.voti;
+    const conta = v.conta;
+    const chiuso = dati.fase === 'recap' || dati.fase === 'archivio';
+    let sotto = 'Proposte nate dalle vostre risposte. Il voto si apre dallo schermo.';
+    if (dati.fase === 'votare') {
+      sotto = v.partecipanti
+        ? `Sceglietene fino a tre dal telefono · ${v.partecipantiVotanti} di ${v.partecipanti} hanno votato · si chiude da solo quando hanno votato tutti`
+        : `Sceglietene fino a tre dal telefono · ${plur(v.votanti, 'voto', 'voti')}`;
+    } else if (chiuso) {
+      sotto = `Voto chiuso · ${v.votanti} ${v.votanti === 1 ? 'ha votato' : 'hanno votato'}`;
+    }
+    out.push(el('p', sotto, 'cs-sotto'));
     const max = Math.max(1, ...Object.values(conta));
     let prop = a.proposte.map((p, i) => ({ ...p, n: i + 1, v: conta[i + 1] || 0 }));
     if (chiuso) prop = prop.sort((x, y) => y.v - x.v || x.n - y.n);
@@ -295,11 +362,10 @@
   async function analizza() {
     analizzando = Date.now();
     erroreIA = '';
-    mostraVista('analisi');
+    mostraVista('sintesi');
     disegna();
     const sec = setInterval(() => {
-      const e = $('#cs-secondi');
-      if (e) e.textContent = `${Math.round((Date.now() - analizzando) / 1000)} secondi`;
+      for (const e of sala.querySelectorAll('[data-secondi]')) e.textContent = `${Math.round((Date.now() - analizzando) / 1000)} secondi`;
     }, 1000);
     try {
       const r = await api('/crm/sala/analizza', { method: 'POST', body: '{}' });
@@ -315,15 +381,13 @@
   }
 
   ui.azione.addEventListener('click', async () => {
+    if (archivio) return tornaInCorso();
     if (!dati || analizzando || lavoro) return;
     const f = dati.fase;
     if (f === 'attesa') {
       await fase('scrivere');
       mostraVista('entrate');
-      tempo = { resta: MINUTI * 60, fine: 0, va: false };
-      parti();
     } else if (f === 'scrivere') {
-      pausa();
       await fase('schermo');
       mostraVista('risposte');
     } else if (f === 'schermo') {
@@ -343,26 +407,128 @@
   });
 
   ui.rifai.addEventListener('click', () => {
-    if (!analizzando && confirm('Rifare l’analisi? Quella di adesso viene sostituita.')) analizza();
-  });
-
-  ui.nuova.addEventListener('click', async () => {
-    if (!confirm('Aprire una sessione nuova? Le risposte di adesso restano salvate, ma lo schermo e i telefoni ripartono da zero.')) return;
-    lavoro = true;
-    try {
-      await api('/crm/sala/fase', { method: 'POST', body: JSON.stringify({ nuova: true }) });
-    } finally {
-      lavoro = false;
-    }
-    erroreIA = '';
-    tempo = { resta: MINUTI * 60, fine: 0, va: false };
-    tic();
-    mostraVista('entrate');
-    firma = '';
-    leggi();
+    if (!analizzando && confirm('Rifare l’analisi? Quella di adesso resta salvata nell’archivio, ma sullo schermo compare la nuova.')) analizza();
   });
 
   for (const t of ui.tabs) t.addEventListener('click', () => mostraVista(t.dataset.tab));
+
+  /* ─── Archivio delle sessioni ─── */
+
+  function tornaInCorso() {
+    archivio = null;
+    firma = '';
+    erroreIA = '';
+    leggi();
+  }
+
+  async function apriArchivio() {
+    ui.elenco.replaceChildren(el('li', 'Un attimo…', 'cs-elenco__vuoto'));
+    if (!ui.dialogo.open) ui.dialogo.showModal();
+    const r = await api('/crm/sala/sessioni').catch(() => null);
+    if (!r || !r.ok) {
+      ui.elenco.replaceChildren(el('li', 'Non riesco a leggere le sessioni: riprovate.', 'cs-elenco__vuoto'));
+      return;
+    }
+    const { attuale, sessioni } = r.data;
+    ui.elenco.replaceChildren(...sessioni.map((s) => {
+      const li = el('li');
+      const testo = el('div');
+      testo.append(el('strong', `Sessione ${s.id}${s.prova ? ' · prova' : ''}${s.id === attuale ? ' · in corso' : ''}`));
+      testo.append(el('span', [quando(s.creata), plur(s.risposte, 'risposta', 'risposte'), s.analisi ? 'analizzata' : 'non analizzata', plur(s.voti, 'voto', 'voti')].filter(Boolean).join(' · ')));
+      const apriB = el('button', s.id === attuale ? 'Mostra' : 'Apri', 'cs-tasto');
+      apriB.type = 'button';
+      apriB.addEventListener('click', () => {
+        ui.dialogo.close();
+        archivio = s.id === attuale ? null : s.id;
+        firma = '';
+        erroreIA = '';
+        mostraVista(s.analisi ? 'sintesi' : 'risposte');
+        leggi();
+      });
+      const scaricaB = el('button', 'Scarica', 'cs-tasto');
+      scaricaB.type = 'button';
+      scaricaB.addEventListener('click', () => scarica(s.id, scaricaB));
+      li.append(testo, apriB, scaricaB);
+      return li;
+    }));
+  }
+
+  ui.sessioni.addEventListener('click', apriArchivio);
+  ui.dialogoX.addEventListener('click', () => ui.dialogo.close());
+  ui.dialogo.addEventListener('click', (e) => { if (e.target === ui.dialogo) ui.dialogo.close(); });
+
+  for (const b of ui.dialogo.querySelectorAll('[data-nuova]')) {
+    b.addEventListener('click', async () => {
+      const prova = b.dataset.nuova === 'prova';
+      if (!confirm(`Aprire una sessione nuova${prova ? ' di prova' : ''}? Quella di adesso resta salvata nell’archivio; i telefoni e lo schermo ripartono da zero.`)) return;
+      lavoro = true;
+      try {
+        await api('/crm/sala/fase', { method: 'POST', body: JSON.stringify({ nuova: true, prova }) });
+      } finally {
+        lavoro = false;
+      }
+      ui.dialogo.close();
+      archivio = null;
+      erroreIA = '';
+      mostraVista('entrate');
+      firma = '';
+      leggi();
+    });
+  }
+
+  // Scarica una sessione come testo (Markdown): risposte per colonna (mescolate, come sullo schermo), analisi e voti.
+  async function scarica(n, bottone) {
+    bottone.disabled = true;
+    try {
+      const r = await api(`/crm/sala/sessione/${n}`);
+      if (!r.ok) throw new Error('lettura');
+      const s = r.data;
+      const righe = [`# CRM review di Noura, sessione ${s.sessione}${s.prova ? ' (prova)' : ''}`, ''];
+      righe.push(`Aperta il ${quando(s.creata) || '?'} · ${plur(s.risposte.length, 'risposta', 'risposte')} · ${plur(s.voti.votanti, 'voto', 'voti')}`, '');
+      const a = s.analisi;
+      if (a) {
+        righe.push(`## Sintesi (${nomeModello(a.modello)}, ${plur(a.lette, 'risposta letta', 'risposte lette')})`, '', a.sintesi, '');
+        if (a.parole.length) righe.push(`Parole: ${[...a.parole].sort((x, y) => y.quanti - x.quanti).map((p) => `${p.parola} (${p.quanti})`).join(', ')}`, '');
+        righe.push('## Le cose da fare, con i voti', '');
+        a.proposte.forEach((p, i) => righe.push(`${i + 1}. ${p.titolo} — ${plur(s.voti.conta[i + 1] || 0, 'voto', 'voti')}. ${p.perche}`));
+        righe.push('');
+        COLONNE.forEach(([k, titolo, parti], i) => {
+          const c = a[k] || {};
+          righe.push(`## ${i + 1}. ${titolo}`, '');
+          if (c.sintesi) righe.push(c.sintesi, '');
+          for (const [, tk, sotto] of parti) {
+            if (sotto) righe.push(`### ${sotto}`, '');
+            for (const t of c[tk] || []) righe.push(`- ${t.tema} (${t.quanti})${t.citazione ? ` «${t.citazione}»` : ''}`);
+            righe.push('');
+          }
+        });
+      }
+      righe.push('## Le risposte, colonna per colonna', '');
+      const prima = dati;
+      dati = s;
+      COLONNE.forEach(([, titolo, parti], i) => {
+        for (const [campo, , sotto] of parti) {
+          righe.push(`### ${i + 1}. ${titolo}${sotto ? `: ${sotto}` : ''}`, '');
+          for (const t of testiDi(campo)) righe.push(`- ${t.replace(/\n+/g, ' / ')}`);
+          righe.push('');
+        }
+      });
+      dati = prima;
+      const blob = new Blob([righe.join('\n')], { type: 'text/markdown;charset=utf-8' });
+      const link = el('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `crm-review-noura-sessione-${s.sessione}${s.prova ? '-prova' : ''}.md`;
+      d.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+    } catch {
+      alert('Non riesco a scaricare la sessione: riprovate.');
+    }
+    bottone.disabled = false;
+  }
+
+  /* ─── Schermo intero, menu, tasti ─── */
 
   const fsOk = Boolean(d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen);
   ui.full.hidden = !fsOk;
@@ -382,10 +548,9 @@
   });
 
   d.addEventListener('keydown', (e) => {
-    if (sala.hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (sala.hidden || ui.dialogo.open || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.target.closest('input, textarea, select')) return;
-    const viste = { 1: 'entrate', 2: 'risposte', 3: 'analisi', 4: 'voto' };
-    if (viste[e.key]) { e.preventDefault(); mostraVista(viste[e.key]); }
+    if (VISTE[e.key]) { e.preventDefault(); mostraVista(VISTE[e.key]); }
     else if (e.key === 'f' || e.key === 'F') schermoIntero();
   });
 

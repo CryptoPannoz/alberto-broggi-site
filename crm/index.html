@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>CRM review — Noura</title>
-  <meta name="description" content="Le risposte anonime dei trainer di Noura sul CRM." />
+  <meta name="description" content="Le risposte anonime dei trainer di Noura sul CRM e sullo studio." />
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="theme-color" content="#f0f1ed" />
@@ -23,11 +23,13 @@
 <body class="cr">
   <main class="cr-main" id="main">
     <header class="cr-testa">
-      <p class="cr-chi">Noura · incontro del 17 dicembre</p>
-      <h1>Cosa ne pensate del CRM</h1>
-      <p class="cr-intro">È anonimo: non chiediamo il nome e non salviamo da dove scrivete. Bastano poche parole.</p>
+      <img class="cr-logo" src="/assets/img/noura-logo.svg" alt="Noura" width="126" height="17" />
+      <p class="cr-chi">Incontro con i trainer · 17 dicembre</p>
+      <h1>Cosa ne pensi</h1>
+      <p class="cr-intro">Del CRM e dello studio. È anonimo: non chiediamo il nome e non salviamo da dove scrivi.</p>
     </header>
 
+    <p class="cr-prova" id="cr-prova" hidden>Sessione di prova: le risposte restano separate da quelle dell’incontro.</p>
     <p class="cr-rete" id="cr-rete" role="status" hidden>Connessione assente: la pagina riprova da sola.</p>
 
     <section class="cr-v" id="v-carica" aria-live="polite">
@@ -36,50 +38,66 @@
 
     <section class="cr-v" id="v-attesa" hidden>
       <h2>La raccolta non è ancora aperta</h2>
-      <p>Tenete aperta questa pagina: parte da sola quando Alberto la apre.</p>
+      <p>Tieni aperta questa pagina: parte da sola quando Alberto la apre.</p>
     </section>
 
     <form class="cr-v cr-form" id="v-scrivi" novalidate hidden>
-      <div class="cr-campo">
-        <label for="f-funziona"><span class="cr-n">1</span>Cosa funziona</label>
-        <p class="cr-aiuto" id="a-funziona">Quello che usate volentieri, che vi fa risparmiare tempo.</p>
-        <textarea id="f-funziona" name="funziona" rows="3" maxlength="2000" aria-describedby="a-funziona"></textarea>
-      </div>
-      <div class="cr-campo">
-        <label for="f-migliorare"><span class="cr-n">2</span>Cosa va migliorato o aggiunto</label>
-        <p class="cr-aiuto" id="a-migliorare">Quello che è lento, scomodo, o che manca.</p>
-        <textarea id="f-migliorare" name="migliorare" rows="3" maxlength="2000" aria-describedby="a-migliorare"></textarea>
-      </div>
-      <div class="cr-campo">
-        <label for="f-serve"><span class="cr-n">3</span>Cosa vi serve per lasciare Numbers</label>
-        <p class="cr-aiuto" id="a-serve">Una funzione, un’abitudine, l’iPad, la rete in sala.</p>
-        <textarea id="f-serve" name="serve" rows="3" maxlength="2000" aria-describedby="a-serve"></textarea>
-      </div>
-      <div class="cr-campo">
-        <label for="f-commento"><span class="cr-n">4</span>Commento libero</label>
-        <p class="cr-aiuto" id="a-commento">Tutto il resto.</p>
-        <textarea id="f-commento" name="commento" rows="3" maxlength="2000" aria-describedby="a-commento"></textarea>
-      </div>
-      <p class="cr-nota">Niente nomi di clienti né dati di salute. Le risposte le legge anche un’IA (Claude), per raggrupparle.</p>
+      <p class="cr-guida">Scrivi quanto vuoi: più dettagli ci dai, più è facile sistemare le cose. Ogni domanda è facoltativa, e quello che scrivi resta su questo telefono finché non invii.</p>
+
+      <fieldset class="cr-domanda" aria-describedby="a-1">
+        <legend><span class="cr-n">1</span>Cosa funziona e cosa non funziona</legend>
+        <p class="cr-aiuto" id="a-1">Cosa ti è piaciuto e cosa no, nel lavoro di tutti i giorni con il CRM. Anche le cose piccole: un tasto scomodo, una schermata che ti fa risparmiare tempo.</p>
+        <label class="cr-sotto" for="f-funziona">Funziona</label>
+        <textarea id="f-funziona" name="funziona" rows="4" maxlength="3000"></textarea>
+        <label class="cr-sotto" for="f-non_funziona">Non funziona</label>
+        <textarea id="f-non_funziona" name="non_funziona" rows="4" maxlength="3000"></textarea>
+      </fieldset>
+
+      <fieldset class="cr-domanda" aria-describedby="a-2">
+        <legend><span class="cr-n">2</span>Cosa aggiungeresti, cosa toglieresti</legend>
+        <p class="cr-aiuto" id="a-2">Una funzione che manca, un passaggio di troppo, qualcosa che non usi mai.</p>
+        <label class="cr-sotto" for="f-aggiungere">Aggiungerei</label>
+        <textarea id="f-aggiungere" name="aggiungere" rows="4" maxlength="3000"></textarea>
+        <label class="cr-sotto" for="f-togliere">Toglierei</label>
+        <textarea id="f-togliere" name="togliere" rows="4" maxlength="3000"></textarea>
+      </fieldset>
+
+      <fieldset class="cr-domanda" aria-describedby="a-3">
+        <legend><span class="cr-n">3</span>Programmi</legend>
+        <p class="cr-aiuto" id="a-3">Vogliamo tracciare i programmi nel CRM: è da lì che diamo a ogni cliente i progressi sul suo programma. Per farlo dobbiamo capire come lavori oggi.</p>
+        <label class="cr-sotto" for="f-programmi">Come fai i programmi oggi? Usi Numbers?</label>
+        <textarea id="f-programmi" name="programmi" rows="4" maxlength="3000"></textarea>
+        <label class="cr-sotto" for="f-serve">Cosa ti serve per lasciare Numbers?</label>
+        <textarea id="f-serve" name="serve" rows="4" maxlength="3000"></textarea>
+      </fieldset>
+
+      <fieldset class="cr-domanda" aria-describedby="a-4">
+        <legend><span class="cr-n">4</span>Commenti liberi</legend>
+        <p class="cr-aiuto" id="a-4">Non solo il CRM: lo studio, gli spogliatoi, gli orari, l’organizzazione, quello che vuoi.</p>
+        <label class="cr-nascosto" for="f-commento">Commenti liberi</label>
+        <textarea id="f-commento" name="commento" rows="5" maxlength="3000"></textarea>
+      </fieldset>
+
+      <p class="cr-nota">Niente nomi di clienti o di colleghi, niente dati di salute. Le risposte le legge anche un’IA (Claude), per riassumerle.</p>
       <p class="cr-err" id="e-scrivi" role="alert"></p>
       <button class="cr-btn" type="submit" id="b-invia">Invia</button>
     </form>
 
     <section class="cr-v" id="v-inviato" hidden>
       <h2>Inviato, grazie</h2>
-      <p>Se vi viene in mente altro, potete scrivere ancora finché la raccolta è aperta.</p>
+      <p>Se ti viene in mente altro, puoi scrivere ancora finché la raccolta è aperta.</p>
       <button class="cr-btn cr-btn--chiaro" type="button" id="b-ancora">Scrivi un’altra risposta</button>
     </section>
 
     <section class="cr-v" id="v-schermo" hidden>
       <h2>La raccolta è chiusa</h2>
-      <p>Guardate lo schermo.</p>
-      <p class="cr-nota" id="schermo-bozza" hidden>Avevate una risposta non inviata: se volete, chiedete ad Alberto un minuto in più.</p>
+      <p>Guarda lo schermo.</p>
+      <p class="cr-nota" id="schermo-bozza" hidden>Avevi una risposta non inviata: se vuoi, chiedi ad Alberto un minuto in più.</p>
     </section>
 
     <form class="cr-v cr-form" id="v-vota" novalidate hidden>
       <h2>Le cose da fare per prime</h2>
-      <p>Sceglietene fino a tre.</p>
+      <p>Scegline fino a tre, poi «Vota». Il voto si chiude da solo quando hanno votato tutti.</p>
       <fieldset class="cr-scelte">
         <legend class="cr-nascosto">Proposte</legend>
         <div id="vota-lista"></div>
@@ -91,7 +109,7 @@
 
     <section class="cr-v" id="v-votato" hidden>
       <h2>Voto inviato</h2>
-      <p>Potete cambiarlo finché il voto è aperto.</p>
+      <p>Puoi cambiarlo finché il voto è aperto. Quando hanno votato tutti, qui compare il riepilogo.</p>
       <button class="cr-btn cr-btn--chiaro" type="button" id="b-cambia">Cambia il voto</button>
     </section>
 

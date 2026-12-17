@@ -1,7 +1,8 @@
 /* CRM review di Noura, la pagina dei trainer (bebroggi.it/crm/).
-   La pagina chiede al Worker la fase ogni pochi secondi e mostra quello che serve: l'attesa, le quattro domande,
-   lo schermo, il voto, il recap. Le risposte sono anonime: niente nomi, niente account. Una bozza resta sul
-   telefono finché non si invia. Il numero a caso del telefono serve solo a non votare due volte. */
+   La pagina chiede al Worker la fase ogni pochi secondi e mostra quello che serve: l'attesa, le quattro domande
+   (le prime tre in due parti), lo schermo, il voto, il recap. Le risposte sono anonime: niente nomi, niente account.
+   Una bozza resta sul telefono finché non si invia. Il numero a caso del telefono serve solo a non votare due volte
+   e a chiudere il voto quando hanno votato tutti quelli che hanno scritto: non è legato alle risposte. */
 (() => {
   'use strict';
 
@@ -13,7 +14,7 @@
 
   const d = document;
   const $ = (s) => d.querySelector(s);
-  const CAMPI = ['funziona', 'migliorare', 'serve', 'commento'];
+  const CAMPI = ['funziona', 'non_funziona', 'aggiungere', 'togliere', 'programmi', 'serve', 'commento'];
   const MAX_SCELTE = 3;
   const OGNI = 4000;
 
@@ -27,6 +28,7 @@
   const viste = ['carica', 'attesa', 'scrivi', 'inviato', 'schermo', 'vota', 'votato', 'recap'];
   const ui = Object.fromEntries(viste.map((v) => [v, $(`#v-${v}`)]));
   const rete = $('#cr-rete');
+  const prova = $('#cr-prova');
 
   let stato = null;       // { fase, sessione, proposte?, recap?, voti? }
   let firma = '';         // per non ridisegnare se non cambia niente
@@ -73,6 +75,7 @@
     const prima = stato;
     firma = f;
     stato = s;
+    prova.hidden = !s.prova;
     if (!prima || prima.sessione !== s.sessione) { ancora = false; cambia = false; }
     disegna(prima);
   }
@@ -119,10 +122,10 @@
 
   const ERR = {
     chiusa: 'La raccolta è chiusa.',
-    sessione: 'La raccolta è ripartita: ricontrollate e inviate di nuovo.',
-    vuota: 'Scrivete almeno una delle quattro risposte.',
-    troppo_lungo: 'Una risposta è troppo lunga: accorciatela un po’.',
-    too_many: 'Troppi invii da questa rete: riprovate tra poco.'
+    sessione: 'La raccolta è ripartita: ricontrolla e invia di nuovo.',
+    vuota: 'Scrivi almeno una risposta.',
+    troppo_lungo: 'Una risposta è troppo lunga: accorciala un po’.',
+    too_many: 'Troppi invii da questa rete: riprova tra poco.'
   };
 
   ui.scrivi.addEventListener('submit', async (e) => {
@@ -142,7 +145,7 @@
       const res = await fetch(`${API}/crm/risposta`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessione: stato.sessione, ...r })
+        body: JSON.stringify({ sessione: stato.sessione, dispositivo: dispositivo(), ...r })
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
@@ -153,11 +156,11 @@
         mostra('inviato');
         $('#b-ancora').focus();
       } else {
-        err.textContent = ERR[data.error] || 'Non riesco a inviare: riprovate tra poco.';
+        err.textContent = ERR[data.error] || 'Non riesco a inviare: riprova tra poco.';
         if (data.error === 'chiusa' || data.error === 'sessione') leggi();
       }
     } catch {
-      err.textContent = 'Connessione assente: la risposta resta qui, riprovate tra poco.';
+      err.textContent = 'Connessione assente: la risposta resta qui, riprova tra poco.';
     }
     btn.disabled = false;
     btn.textContent = 'Invia';
@@ -229,13 +232,14 @@
         mostra('votato');
         $('#b-cambia').focus();
       } else {
-        err.textContent = data.error === 'chiusa' ? 'Il voto è chiuso.' : (ERR[data.error] || 'Non riesco a inviare il voto: riprovate.');
+        err.textContent = data.error === 'chiusa' ? 'Il voto è chiuso.' : (ERR[data.error] || 'Non riesco a inviare il voto: riprova.');
         if (data.error === 'chiusa' || data.error === 'sessione') leggi();
       }
     } catch {
-      err.textContent = 'Connessione assente: riprovate tra poco.';
+      err.textContent = 'Connessione assente: riprova tra poco.';
     }
     btn.disabled = false;
+    if (!ui.votato.hidden) leggi();
   });
 
   $('#b-cambia').addEventListener('click', () => {
@@ -254,10 +258,39 @@
     return e;
   }
 
+  // La nuvola di parole: le più nominate al centro, la grandezza dice in quante risposte compaiono.
+  function nuvola(parole, cls) {
+    const ul = el('ul', undefined, cls);
+    ul.setAttribute('aria-label', 'Nuvola di parole: la grandezza dice in quante risposte compaiono');
+    const ord = [...(parole || [])].filter((p) => p && p.parola).sort((a, b) => b.quanti - a.quanti || a.parola.localeCompare(b.parola)).slice(0, 30);
+    if (!ord.length) return null;
+    const max = ord[0].quanti || 1;
+    const centro = [];
+    ord.forEach((p, i) => (i % 2 ? centro.push(p) : centro.unshift(p)));
+    for (const p of centro) {
+      const r = p.quanti / max;
+      const li = el('li', p.parola, r >= 0.6 ? 'forte' : (r <= 0.25 ? 'lieve' : ''));
+      li.style.fontSize = `${(0.95 + Math.sqrt(r) * 0.95).toFixed(2)}em`;
+      li.append(el('span', `, ${p.quanti}`, 'cr-nascosto'));
+      li.title = `${p.quanti} ${p.quanti === 1 ? 'risposta' : 'risposte'}`;
+      ul.append(li);
+    }
+    return ul;
+  }
+
+  const COLONNE = [
+    ['lavoro', 'Funziona e non funziona', [['funziona', 'Funziona'], ['non_funziona', 'Non funziona']]],
+    ['cambiare', 'Aggiungere e togliere', [['aggiungere', 'Da aggiungere'], ['togliere', 'Da togliere']]],
+    ['programmi', 'Programmi', [['come', 'Come li fate oggi'], ['serve', 'Per lasciare Numbers']]],
+    ['studio', 'Commenti liberi', [['temi', '']]]
+  ];
+
   function recap() {
     const r = stato.recap;
     const conta = (stato.voti && stato.voti.conta) || {};
     const out = [el('h2', 'Com’è andata'), el('p', r.sintesi, 'cr-sintesi')];
+    const n = nuvola(r.parole, 'cr-nuvola');
+    if (n) out.push(n);
 
     const prop = [...(stato.proposte || [])].sort((a, b) => (conta[b.n] || 0) - (conta[a.n] || 0) || a.n - b.n);
     if (prop.length) {
@@ -274,20 +307,28 @@
       out.push(ol);
     }
 
-    for (const [k, titolo] of [['funziona', 'Cosa funziona'], ['migliorare', 'Cosa va migliorato'], ['serve', 'Cosa serve per lasciare Numbers'], ['liberi', 'Commenti']]) {
-      const temi = r[k] || [];
-      if (!temi.length) continue;
-      out.push(el('h2', titolo));
-      const ul = el('ul');
-      for (const t of temi) {
-        const li = el('li');
-        const s = el('span', t.tema);
-        if (t.citazione) s.append(el('small', `«${t.citazione}»`));
-        li.append(el('b', String(t.quanti)), s);
-        ul.append(li);
+    COLONNE.forEach(([k, titolo, parti], i) => {
+      const c = r[k];
+      if (!c) return;
+      const temi = parti.flatMap(([pk]) => c[pk] || []);
+      if (!temi.length && !c.sintesi) return;
+      out.push(el('h2', `${i + 1}. ${titolo}`));
+      if (c.sintesi) out.push(el('p', c.sintesi, 'cr-col-sintesi'));
+      for (const [pk, sotto] of parti) {
+        const lista = c[pk] || [];
+        if (!lista.length) continue;
+        if (sotto) out.push(el('h3', sotto));
+        const ul = el('ul');
+        for (const t of lista) {
+          const li = el('li');
+          const s = el('span', t.tema);
+          if (t.citazione) s.append(el('small', `«${t.citazione}»`));
+          li.append(el('b', String(t.quanti)), s);
+          ul.append(li);
+        }
+        out.push(ul);
       }
-      out.push(ul);
-    }
+    });
     ui.recap.replaceChildren(...out);
   }
 
