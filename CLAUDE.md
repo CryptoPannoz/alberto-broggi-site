@@ -28,6 +28,9 @@ Slide da mostrare a un cliente, con password (es. `/noura/`, incontro con i trai
 - **Slide** in `_privato/presentazioni/<slug>.html` (gitignored): ogni `<section>` è una slide, il suo `<aside>` sono le note; classi e palette in fondo a `presentazione.css`. Dati in `<slug>.json` con `tipo: "presentazione"` e **`valido_fino` nel passato**, così il Worker non accetta firme.
 - **Nessun Worker nuovo**: usa `bebroggi-preventivi` (KV `doc:<slug>`, password `PASS_<SLUG>`). Si carica con `node tools/preventivo-kv.mjs _privato/presentazioni/<slug>` e il comando che stampa; dopo il primo caricamento il Worker può metterci un minuto a vederlo.
 
+## Avanzamento lavori di Noura (dal 22/12/2026) — bebroggi.it/noura/avanzamento/#<chiave>
+Per Chicco e Alex. `noura/avanzamento/index.html` è solo la cornice: apre a tutto schermo la pagina di PannozAINinja (`personali/pannoz-ai-ninja`, `src/app/avanzamento`), che si aggiorna da sola. La chiave sta dopo il `#`, mai nel repo; si copia, cambia o spegne da `/consulenza` dell'app. Senza chiave si vede solo «serve il link completo».
+
 ## CRM review di Noura (dal 17/12/2026) — bebroggi.it/crm/ e lo schermo in /noura/
 Raccolta anonima in sala: i trainer scrivono dal telefono, Alberto guida dallo schermo, Claude rilegge, poi si vota.
 - **Telefono** `crm/index.html` (pubblica, `noindex`, logo Noura), logica `assets/crm-review.js`: quattro domande, le prime tre in due campi (1 funziona / non funziona · 2 aggiungerei / toglierei · 3 programmi: come li fai oggi / cosa serve per lasciare Numbers · 4 commenti liberi, anche sullo studio). Bozza e numero a caso del telefono in `localStorage`.
