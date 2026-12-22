@@ -432,7 +432,7 @@
         <p class="err" id="g-err" role="alert" hidden></p>
         <label class="check"><input type="checkbox" id="g-ok" required /> <span>Ho capito che FiscalNinja è un esercizio e non sostituisce un commercialista o un consulente fiscale.</span></label>
         <button type="submit" class="btn" id="g-btn">Voglio provarlo →</button>
-        <p class="small">Uso l'email solo per ricontattarti su FiscalNinja: niente spam, nessuna cessione a terzi. Scrivi a bebroggi@gmail.com per farla cancellare. <a href="/privacy.html" style="color:inherit">Privacy</a></p>
+        <p class="small">Uso l'email solo per ricontattarti su FiscalNinja: niente spam, nessuna cessione a terzi. Scrivi ad alberto@bebroggi.it per farla cancellare. <a href="/privacy.html" style="color:inherit">Privacy</a></p>
       </form>
       <div class="thanks" id="gate-ok" hidden>
         <b>Fatto, grazie! 🥷</b>
@@ -591,7 +591,7 @@
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)||email.length>=200){err.textContent="Controlla l'indirizzo email: non sembra valido.";err.hidden=false;$("g-email").focus();return;}
     err.hidden=true; b.disabled=true; b.textContent="Invio…";
     try{await salvaLead(email,$("g-prof").value);}
-    catch(x){console.error("Lead non salvato:",x);b.disabled=false;b.textContent="Voglio provarlo →";err.textContent="Non sono riuscito a registrare l'email. Riprova, oppure scrivimi a bebroggi@gmail.com.";err.hidden=false;return;}
+    catch(x){console.error("Lead non salvato:",x);b.disabled=false;b.textContent="Voglio provarlo →";err.textContent="Non sono riuscito a registrare l'email. Riprova, oppure scrivimi ad alberto@bebroggi.it.";err.hidden=false;return;}
     try{localStorage.setItem("fn-lead","1");}catch(x){}
     grazie();
   });
